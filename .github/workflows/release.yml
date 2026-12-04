@@ -4,18 +4,96 @@ on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'ui/**'
+      - 'assets/**'
+      - 'installer/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'action.yml'
 
 permissions:
   contents: write
 
 jobs:
-  build-linux:
-    name: Build Linux (.deb & .tar.gz)
+  prepare:
+    name: Prepare Release Tag
     runs-on: ubuntu-latest
-
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine or create release tag
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#v}"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "version=${VER}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          VER=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          TAG="v${VER}"
+
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VER"
+            PATCH=$((PATCH + 1))
+            VER="${MAJOR}.${MINOR}.${PATCH}"
+            TAG="v${VER}"
+            sed -i -E "0,/^version = \".*\"/s//version = \"${VER}\"/" Cargo.toml
+            if grep -q 'name = "vibeguard"' Cargo.lock; then
+              python3 - <<PY
+          import re
+          with open("Cargo.lock", "r", encoding="utf-8") as f:
+              text = f.read()
+          text = re.sub(
+              r'(name = "vibeguard"\nversion = ")[^"]+(")',
+              rf'\g<1>${VER}\g<2>',
+              text,
+              count=1,
+          )
+          with open("Cargo.lock", "w", encoding="utf-8") as f:
+              f.write(text)
+          PY
+            fi
+            git add Cargo.toml Cargo.lock
+            git commit -m "chore: bump version to ${TAG} [skip ci]"
+            git push origin HEAD:main
+          fi
+
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin "${TAG}"
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+  build-linux:
+    name: Build Linux (.deb & .tar.gz)
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Install Linux GUI build dependencies
         run: |
@@ -41,7 +119,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          VER="${{ needs.prepare.outputs.version }}"
           REL_DIR="target/x86_64-unknown-linux-gnu/release"
 
           mkdir -p dist/tar
@@ -90,6 +168,7 @@ jobs:
       - name: Upload Linux release assets
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
             dist/vibeguard-linux-x86_64.tar.gz
             dist/vibeguard-linux-x86_64.tar.gz.sha256
@@ -98,6 +177,7 @@ jobs:
 
   build-macos:
     name: Build macOS ${{ matrix.arch }} (.dmg & .tar.gz)
+    needs: prepare
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -109,8 +189,10 @@ jobs:
             arch: x86_64
 
     steps:
-      - name: Checkout repository
+      - name: Checkout release tag
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -131,7 +213,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          VER="${{ needs.prepare.outputs.version }}"
           REL_DIR="target/${{ matrix.target }}/release"
           ARCH="${{ matrix.arch }}"
 
@@ -182,6 +264,7 @@ jobs:
       - name: Upload macOS release assets
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
             dist/vibeguard-macos-*.tar.gz
             dist/vibeguard-macos-*.tar.gz.sha256
@@ -190,11 +273,14 @@ jobs:
 
   build-windows:
     name: Build Windows Installer & Portable Zip
+    needs: prepare
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout release tag
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -218,13 +304,7 @@ jobs:
       - name: Build Installer, Portable Zip, and SHA256 checksums
         shell: pwsh
         run: |
-          $cargoToml = Get-Content Cargo.toml -Raw
-          if ($cargoToml -match 'version\s*=\s*"([^"]+)"') {
-            $ver = $Matches[1]
-          } else {
-            throw "Could not parse version from Cargo.toml"
-          }
-
+          $ver = "${{ needs.prepare.outputs.version }}"
           $releaseDir = "target\x86_64-pc-windows-msvc\release"
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           & $iscc "/DAppVersion=$ver" "/DSourceDir=..\$releaseDir" "installer\vibeguard.iss"
@@ -245,6 +325,7 @@ jobs:
       - name: Upload Windows release assets
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
             dist/VibeGuard-Setup-*.exe
             dist/VibeGuard-Setup-*.exe.sha256

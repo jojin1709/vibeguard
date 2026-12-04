@@ -3,7 +3,21 @@ name: Action Self-Test
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'action.yml'
+      - 'tests/fixtures/**'
+      - '.github/workflows/self-test.yml'
   pull_request:
+    paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'action.yml'
+      - 'tests/fixtures/**'
+      - '.github/workflows/self-test.yml'
   workflow_dispatch:
 
 permissions:
