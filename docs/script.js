@@ -45,6 +45,7 @@
   // 3. Dynamic Latest GitHub Release Resolution
   async function hydrateReleaseLinks() {
     const heroWinBtn = document.getElementById('hero-win-download');
+    const heroLinuxBtn = document.getElementById('hero-linux-download');
     const heroVersionBadge = document.getElementById('hero-version-badge');
     const installWinExe = document.getElementById('install-win-exe');
     const dlWinZip = document.getElementById('dl-win-zip');
@@ -87,20 +88,24 @@
       if (winZip?.browser_download_url && dlWinZip) {
         dlWinZip.href = winZip.browser_download_url;
       }
-      if (linuxDeb?.browser_download_url && dlLinuxDeb) {
-        dlLinuxDeb.href = linuxDeb.browser_download_url;
-        dlLinuxDeb.textContent = `${linuxDeb.name} ↗`;
+      if (linuxDeb?.browser_download_url) {
+        if (heroLinuxBtn) heroLinuxBtn.href = linuxDeb.browser_download_url;
+        if (dlLinuxDeb) {
+          dlLinuxDeb.href = linuxDeb.browser_download_url;
+          dlLinuxDeb.textContent = `${linuxDeb.name} ↓`;
+        }
       }
       if (linuxTar?.browser_download_url && dlLinux) {
         dlLinux.href = linuxTar.browser_download_url;
+        dlLinux.textContent = `${linuxTar.name} ↓`;
       }
       if (macArmDmg?.browser_download_url && dlMacArmDmg) {
         dlMacArmDmg.href = macArmDmg.browser_download_url;
-        dlMacArmDmg.textContent = `${macArmDmg.name} ↗`;
+        dlMacArmDmg.textContent = `${macArmDmg.name} ↓`;
       }
       if (macX64Dmg?.browser_download_url && dlMacX64Dmg) {
         dlMacX64Dmg.href = macX64Dmg.browser_download_url;
-        dlMacX64Dmg.textContent = `${macX64Dmg.name} ↗`;
+        dlMacX64Dmg.textContent = `${macX64Dmg.name} ↓`;
       }
     } catch {
       // Fallback URLs remain set to the GitHub Releases latest page

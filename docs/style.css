@@ -262,6 +262,16 @@ code {
   background: var(--mustard-hover);
 }
 
+.btn-outline {
+  background: var(--bg-white);
+  color: var(--text-charcoal);
+  border-color: var(--border-hairline);
+}
+
+.btn-outline:hover {
+  border-color: var(--text-charcoal);
+}
+
 /* Floating Hero Card */
 .hero-card-wrap {
   position: relative;
