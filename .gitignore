@@ -2,3 +2,5 @@
 *.sarif
 .DS_Store
 Thumbs.db
+!tests/fixtures/**/.env
+!tests/fixtures/**/.env.*
