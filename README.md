@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://jojin1709.github.io/vibeguard/"><img src="https://img.shields.io/badge/Website-jojin1709.github.io%2Fvibeguard-214fc4?style=flat-square" alt="Website"></a>
   <a href="https://github.com/jojin1709/vibeguard/releases/latest"><img src="https://img.shields.io/github/v/release/jojin1709/vibeguard?style=flat-square&color=5aa2ff" alt="Latest Release"></a>
   <a href="https://github.com/jojin1709/vibeguard/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jojin1709/vibeguard/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-30363d?style=flat-square" alt="License: Proprietary"></a>
@@ -26,6 +27,7 @@
 <p align="center">Single-binary Rust CLI · Parallel Tree-sitter &amp; regex engine · Plain-English explanations · Copy-paste AI prompts</p>
 
 <p align="center">
+  <a href="https://jojin1709.github.io/vibeguard/">Website</a> ·
   <a href="https://github.com/jojin1709/vibeguard/releases/latest">Download</a> ·
   <a href="#github-action">GitHub Action</a> ·
   <a href="#rules">Rules</a> ·
@@ -217,7 +219,9 @@ flowchart LR
 | Module | Responsibility |
 | --- | --- |
 | [`src/main.rs`](src/main.rs) | `clap` CLI entrypoint, severity filtering, and exit codes (`0` / `1` / `2`). |
-| [`src/config.rs`](src/config.rs) | Optional `.vibeguard.toml` loader (`exclude`, `disable_rules`, `min_severity`). |
+| [`src/bin/vibeguard_gui.rs`](src/bin/vibeguard_gui.rs) | Native Slint desktop app (`vibeguard-gui`) with background scanning and export. |
+| [`ui/app.slint`](ui/app.slint) | Slint UI layout (Home, Scanning, Results, Detail, Settings, About). |
+| [`src/config.rs`](src/config.rs) | Optional `.vibeguard.toml` loader and saver (`exclude`, `disable_rules`, `min_severity`). |
 | [`src/scanner.rs`](src/scanner.rs) | Parallel directory walker (`ignore` + `rayon`) and inline `vibeguard-ignore` suppression. |
 | [`src/rules/`](src/rules/mod.rs) | `Rule` trait, `Finding` model, and rules `VG001`–`VG008` (including Tree-sitter AST analysis). |
 | [`src/output.rs`](src/output.rs) | Colored terminal formatter, JSON serializer, and SARIF 2.1.0 exporter. |
