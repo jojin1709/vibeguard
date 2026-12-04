@@ -12,7 +12,6 @@
   <a href="https://sarifweb.azurewebsites.net/"><img src="https://img.shields.io/badge/SARIF-2.1.0-214fc4?style=flat-square" alt="SARIF 2.1.0"></a>
   <br>
   <a href="https://github.com/jojin1709/vibeguard"><img src="https://img.shields.io/github/stars/jojin1709/vibeguard?style=social" alt="GitHub stars"></a>
-  <a href="https://github.com/sponsors/jojin1709"><img src="https://img.shields.io/github/sponsors/jojin1709?style=social&label=Sponsor" alt="GitHub Sponsors"></a>
 </p>
 
 <p align="center">Single-binary Rust CLI · Parallel Tree-sitter &amp; regex engine · Plain-English explanations · Copy-paste AI prompts</p>
@@ -24,7 +23,7 @@
   <a href="https://github.com/jojin1709/vibeguard/issues">Issues</a>
 </p>
 
-<p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://github.com/sponsors/jojin1709">❤️ Sponsor me</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="mailto:jojinn1709@gmail.com">Email</a></p>
+<p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="mailto:jojinn1709@gmail.com">Email</a></p>
 
 ---
 
@@ -42,14 +41,14 @@
 
 | Rule | Severity | Description |
 | --- | --- | --- |
-| `VG001` | Critical | `NEXT_PUBLIC_`, `VITE_`, or `REACT_APP_` exposing `SERVICE_ROLE`, `SECRET`, `PRIVATE`, `ADMIN`, `DATABASE_URL`, or `STRIPE_SK` |
-| `VG002` | High | SQL `CREATE TABLE` migrations missing `ENABLE ROW LEVEL SECURITY` |
-| `VG003` | High / Medium | Tree-sitter AST check for Next.js / Express API handlers accessing `params`/`id` without auth/session checks (IDOR) |
-| `VG004` | Critical | Wide-open `firestore.rules` (`allow read, write: if true`) or `database.rules.json` (`".read": true`) |
-| `VG005` | Critical | Unignored `.env`, `.env.local`, or `.env.production` files or missing `.gitignore` rules |
-| `VG006` | High | Wildcard CORS `origin: '*'` combined with `credentials: true` |
-| `VG007` | Critical | Stripe webhook handlers missing `stripe.webhooks.constructEvent` signature verification |
-| `VG008` | Critical / High | Hardcoded `JWT_SECRET`, `NEXTAUTH_SECRET`, default admin passwords, or live API key prefixes (`sk_live_`, `ghp_`, JWTs) |
+| [`VG001`](docs/rules/VG001.md) | Critical | `NEXT_PUBLIC_`, `VITE_`, or `REACT_APP_` exposing `SERVICE_ROLE`, `SECRET`, `PRIVATE`, `ADMIN`, `DATABASE_URL`, or `STRIPE_SK` |
+| [`VG002`](docs/rules/VG002.md) | High | SQL `CREATE TABLE` migrations missing `ENABLE ROW LEVEL SECURITY` |
+| [`VG003`](docs/rules/VG003.md) | High / Medium | Tree-sitter AST check for Next.js / Express API handlers accessing `params`/`id` without auth/session checks (IDOR) |
+| [`VG004`](docs/rules/VG004.md) | Critical | Wide-open `firestore.rules` (`allow read, write: if true`) or `database.rules.json` (`".read": true`) |
+| [`VG005`](docs/rules/VG005.md) | Critical | Unignored `.env`, `.env.local`, or `.env.production` files or missing `.gitignore` rules |
+| [`VG006`](docs/rules/VG006.md) | High | Wildcard CORS `origin: '*'` combined with `credentials: true` |
+| [`VG007`](docs/rules/VG007.md) | Critical | Stripe webhook handlers missing `stripe.webhooks.constructEvent` signature verification |
+| [`VG008`](docs/rules/VG008.md) | Critical / High | Hardcoded `JWT_SECRET`, `NEXTAUTH_SECRET`, default admin passwords, or live API key prefixes (`sk_live_`, `ghp_`, JWTs) |
 
 ---
 
@@ -77,6 +76,16 @@ sudo mv vibeguard /usr/local/bin/
 # macOS (Apple Silicon)
 curl -fsSL https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-macos-arm64.tar.gz | tar -xz
 sudo mv vibeguard /usr/local/bin/
+
+# macOS (Intel)
+curl -fsSL https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-macos-x86_64.tar.gz | tar -xz
+sudo mv vibeguard /usr/local/bin/
+```
+
+```powershell
+# Windows (PowerShell)
+Invoke-WebRequest -Uri "https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-windows-x86_64.zip" -OutFile "vibeguard.zip"
+Expand-Archive -Path "vibeguard.zip" -DestinationPath "$env:LOCALAPPDATA\vibeguard" -Force
 ```
 
 ### From Source via Cargo
@@ -216,16 +225,29 @@ flowchart LR
 
 ---
 
-## Sponsors & Connect
+## Limitations
+
+VibeGuard is a **fast, deterministic static guardrail**, not a replacement for a full security audit or penetration test:
+
+- **Heuristic checks**: Rules are pattern- and AST-based; `VG003` (IDOR) is **advisory** (`Low`/`Medium` confidence) and may flag routes protected by external Next.js `middleware.ts` or upstream API gateways.
+- **What VibeGuard does NOT detect**:
+  - Runtime business-logic flaws, race conditions, or broken state machines
+  - Dependency vulnerabilities / CVEs (use `npm audit`, `cargo audit`, or Dependabot)
+  - Complex multi-file taint flows (e.g., SQL injection or XSS across helper modules)
+  - Encrypted, obfuscated, or dynamically constructed secrets
+  - Cloud IAM / infrastructure misconfigurations outside `.env`, SQL, Firebase rules, and JS/TS handlers
+
+---
+
+## Connect
 
 <p align="center">
-  <strong>VibeGuard</strong> is free and open-source under the MIT License. If it caught a bug before production or saved you time, please consider sponsoring or connecting!
+  <strong>VibeGuard</strong> is free and open-source under the MIT License. Questions, rule ideas, or feedback? Connect below!
 </p>
 
 <p align="center">
-  <a href="https://github.com/sponsors/jojin1709"><img src="https://img.shields.io/badge/Sponsor_on_GitHub-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
-  <a href="https://buymeacoffee.com/jojin1709"><img src="https://img.shields.io/badge/Buy_me_a_coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
   <a href="https://www.linkedin.com/in/jojin-john/"><img src="https://img.shields.io/badge/LinkedIn-JOJIN_JOHN-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+  <a href="mailto:jojinn1709@gmail.com"><img src="https://img.shields.io/badge/Email-jojinn1709%40gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"></a>
 </p>
 
 ---
@@ -233,7 +255,8 @@ flowchart LR
 ## License
 
 VibeGuard is open-source software licensed under the **[MIT License](LICENSE)**.
+See [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
-  <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="https://github.com/sponsors/jojin1709">Sponsor</a></sub>
+  <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a></sub>
 </p>

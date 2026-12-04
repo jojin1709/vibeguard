@@ -81,23 +81,31 @@ runs:
         DOWNLOADED="false"
 
         if [ -n "$ASSET" ] && [ -n "$REPO" ]; then
-          if [[ "$REF" == v* ]]; then
-            URL="https://github.com/${REPO}/releases/download/${REF}/${ASSET}"
+          TAG=""
+          # Exact semver tag (e.g. v0.1.0) vs moving major tag (e.g. v1) or branch/empty
+          if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([+-].*)?$ ]]; then
+            TAG="$REF"
           else
-            URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+            echo "Resolving latest release tag from GitHub API for ${REPO} (ref: '${REF}')..."
+            TAG=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | jq -r '.tag_name // empty' 2>/dev/null || true)
           fi
 
-          echo "Attempting to download prebuilt binary from $URL"
-          if curl -fsSL "$URL" -o "${RUNNER_TEMP}/${ASSET}"; then
-            if [[ "$ASSET" == *.tar.gz ]]; then
-              tar -xzf "${RUNNER_TEMP}/${ASSET}" -C "$BIN_DIR"
+          if [ -n "$TAG" ]; then
+            URL="https://github.com/${REPO}/releases/download/${TAG}/${ASSET}"
+            echo "Attempting to download prebuilt binary from $URL"
+            if curl -fsSL "$URL" -o "${RUNNER_TEMP}/${ASSET}"; then
+              if [[ "$ASSET" == *.tar.gz ]]; then
+                tar -xzf "${RUNNER_TEMP}/${ASSET}" -C "$BIN_DIR"
+              else
+                unzip -o "${RUNNER_TEMP}/${ASSET}" -d "$BIN_DIR"
+              fi
+              chmod +x "${BIN_DIR}/${BIN_NAME}" || true
+              DOWNLOADED="true"
             else
-              unzip -o "${RUNNER_TEMP}/${ASSET}" -d "$BIN_DIR"
+              echo "Prebuilt binary download failed for tag ${TAG}; falling back to Cargo install."
             fi
-            chmod +x "${BIN_DIR}/${BIN_NAME}" || true
-            DOWNLOADED="true"
           else
-            echo "Prebuilt binary download failed; falling back to Cargo install."
+            echo "Could not resolve a release tag; falling back to Cargo install."
           fi
         fi
 

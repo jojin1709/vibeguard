@@ -152,7 +152,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     // `// vibeguard-ignore` (bare) on same line
     fs::write(
         tmp.path().join("auth.ts"),
-        "export const JWT_SECRET = 'intentionally-public-test-secret'; // vibeguard-ignore\n",
+        "export const JWT_SECRET = 'intentionally-public-test-secret'; // vibeguard-ignore\n", // vibeguard-ignore VG008
     )
     .unwrap();
 
@@ -171,7 +171,7 @@ fn test_vibeguard_toml_config() {
     fs::create_dir_all(&ignored_dir).unwrap();
     fs::write(
         ignored_dir.join("auth.ts"),
-        "export const JWT_SECRET = 'legacy-secret-123';\n",
+        "export const JWT_SECRET = 'legacy-secret-123';\n", // vibeguard-ignore VG008
     )
     .unwrap();
     fs::write(

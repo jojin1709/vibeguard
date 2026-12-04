@@ -1,0 +1,2 @@
+# Exclude intentionally vulnerable/clean test fixtures when scanning vibeguard itself
+exclude = ["tests/fixtures/**"]
