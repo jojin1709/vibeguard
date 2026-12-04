@@ -48,9 +48,10 @@
     const heroVersionBadge = document.getElementById('hero-version-badge');
     const installWinExe = document.getElementById('install-win-exe');
     const dlWinZip = document.getElementById('dl-win-zip');
+    const dlLinuxDeb = document.getElementById('dl-linux-deb');
     const dlLinux = document.getElementById('dl-linux-x64');
-    const dlMacArm = document.getElementById('dl-macos-arm64');
-    const dlMacX64 = document.getElementById('dl-macos-x86_64');
+    const dlMacArmDmg = document.getElementById('dl-macos-arm64-dmg');
+    const dlMacX64Dmg = document.getElementById('dl-macos-x86_64-dmg');
 
     try {
       const res = await fetch(RELEASE_API, {
@@ -71,9 +72,10 @@
 
       const winSetup = findAsset((n) => n.startsWith('VibeGuard-Setup-') && n.endsWith('.exe'));
       const winZip = findAsset((n) => n === 'vibeguard-windows-x86_64.zip');
+      const linuxDeb = findAsset((n) => n.startsWith('vibeguard_') && n.endsWith('_amd64.deb'));
       const linuxTar = findAsset((n) => n === 'vibeguard-linux-x86_64.tar.gz');
-      const macArmTar = findAsset((n) => n === 'vibeguard-macos-arm64.tar.gz');
-      const macX64Tar = findAsset((n) => n === 'vibeguard-macos-x86_64.tar.gz');
+      const macArmDmg = findAsset((n) => n.endsWith('-macos-arm64.dmg'));
+      const macX64Dmg = findAsset((n) => n.endsWith('-macos-x86_64.dmg'));
 
       if (winSetup?.browser_download_url) {
         if (heroWinBtn) heroWinBtn.href = winSetup.browser_download_url;
@@ -85,14 +87,20 @@
       if (winZip?.browser_download_url && dlWinZip) {
         dlWinZip.href = winZip.browser_download_url;
       }
+      if (linuxDeb?.browser_download_url && dlLinuxDeb) {
+        dlLinuxDeb.href = linuxDeb.browser_download_url;
+        dlLinuxDeb.textContent = `${linuxDeb.name} ↗`;
+      }
       if (linuxTar?.browser_download_url && dlLinux) {
         dlLinux.href = linuxTar.browser_download_url;
       }
-      if (macArmTar?.browser_download_url && dlMacArm) {
-        dlMacArm.href = macArmTar.browser_download_url;
+      if (macArmDmg?.browser_download_url && dlMacArmDmg) {
+        dlMacArmDmg.href = macArmDmg.browser_download_url;
+        dlMacArmDmg.textContent = `${macArmDmg.name} ↗`;
       }
-      if (macX64Tar?.browser_download_url && dlMacX64) {
-        dlMacX64.href = macX64Tar.browser_download_url;
+      if (macX64Dmg?.browser_download_url && dlMacX64Dmg) {
+        dlMacX64Dmg.href = macX64Dmg.browser_download_url;
+        dlMacX64Dmg.textContent = `${macX64Dmg.name} ↗`;
       }
     } catch {
       // Fallback URLs remain set to the GitHub Releases latest page

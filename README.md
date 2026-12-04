@@ -90,7 +90,8 @@ Every finding includes a `confidence` rating (`High`, `Medium`, `Low`) to help y
 Download the latest **`VibeGuard-Setup-<version>.exe`** (Windows installer) or prebuilt release binary for your platform from **[GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest)** (each release includes `.sha256` checksums).
 
 - **Windows**: Download and run `VibeGuard-Setup-<version>.exe` from [GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest) (or extract `vibeguard-windows-x86_64.zip`).
-- **Linux / macOS**: Download the prebuilt CLI archive (`vibeguard-linux-x86_64.tar.gz`, `vibeguard-macos-arm64.tar.gz`, or `vibeguard-macos-x86_64.tar.gz`) from [GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest).
+- **macOS**: Download `VibeGuard-<version>-macos-arm64.dmg` (Apple Silicon) or `VibeGuard-<version>-macos-x86_64.dmg` (Intel) for the desktop app + CLI, or the `.tar.gz` archives.
+- **Linux**: Download `vibeguard_<version>_amd64.deb` (Debian/Ubuntu) or `vibeguard-linux-x86_64.tar.gz` (both include `vibeguard` CLI and `vibeguard-gui`).
 
 ---
 
