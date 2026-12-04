@@ -35,6 +35,8 @@ jobs:
 
       - name: Determine or create release tag
         id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -78,8 +80,10 @@ jobs:
             git push origin HEAD:main
           fi
 
-          git tag -a "${TAG}" -m "Release ${TAG}"
-          git push origin "${TAG}"
+          COMMIT_SHA=$(git rev-parse HEAD)
+          if ! gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release create "${TAG}" --title "VibeGuard ${TAG}" --generate-notes --target "${COMMIT_SHA}"
+          fi
 
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
