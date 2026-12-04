@@ -745,6 +745,39 @@ code {
   margin-bottom: 0;
 }
 
+/* Support Section */
+.support-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.support-card h2 {
+  margin: 4px 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.support-card p {
+  margin: 0;
+  color: var(--text-stone);
+  max-width: 560px;
+  font-size: 15px;
+}
+
+.support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border-hairline);

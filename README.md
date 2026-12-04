@@ -34,7 +34,7 @@
   <a href="https://github.com/jojin1709/vibeguard/issues">Issues</a>
 </p>
 
-<p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="mailto:jojinn1709@gmail.com">Email</a></p>
+<p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://github.com/sponsors/jojin1709">❤️ Sponsor me</a> · <a href="https://buymeacoffee.com/jojin1709">☕ Buy Me a Coffee</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="mailto:jojinn1709@gmail.com">Email</a></p>
 
 ---
 
@@ -242,13 +242,15 @@ VibeGuard is a **fast, deterministic static guardrail**, not a replacement for a
 
 ---
 
-## Connect
+## Support & Connect
 
 <p align="center">
-  <strong>VibeGuard</strong> is free to use, closed source (All Rights Reserved). Questions, rule ideas, or feedback? Connect below!
+  <strong>VibeGuard</strong> is free to use, closed source (All Rights Reserved). If it caught a bug before production or saved you time, consider supporting development!
 </p>
 
 <p align="center">
+  <a href="https://github.com/sponsors/jojin1709"><img src="https://img.shields.io/badge/Sponsor_on_GitHub-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
+  <a href="https://buymeacoffee.com/jojin1709"><img src="https://img.shields.io/badge/Buy_me_a_coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
   <a href="https://www.linkedin.com/in/jojin-john/"><img src="https://img.shields.io/badge/LinkedIn-JOJIN_JOHN-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
   <a href="mailto:jojinn1709@gmail.com"><img src="https://img.shields.io/badge/Email-jojinn1709%40gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"></a>
 </p>
@@ -261,5 +263,5 @@ VibeGuard is **free to use, closed source** proprietary software licensed under 
 See [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
-  <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a></sub>
+  <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="https://github.com/sponsors/jojin1709">Sponsor</a></sub>
 </p>
