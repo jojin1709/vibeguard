@@ -1,0 +1,37 @@
+name: Action Self-Test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  security-events: write
+  contents: read
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run VibeGuard action against vulnerable fixtures
+        id: vibeguard
+        uses: ./
+        with:
+          path: 'tests/fixtures/vulnerable'
+          format: 'sarif'
+          min-severity: 'medium'
+          fail-on-findings: 'false'
+          sarif-file: 'self-test.sarif'
+          upload-sarif: 'true'
+
+      - name: Verify findings count and SARIF output
+        shell: bash
+        run: |
+          echo "Detected findings: ${{ steps.vibeguard.outputs.findings-count }}"
+          test "${{ steps.vibeguard.outputs.findings-count }}" -gt 0
+          test -s "${{ steps.vibeguard.outputs.sarif-file }}"
+          jq -e '.version == "2.1.0" and (.runs[0].results | length > 0)' "${{ steps.vibeguard.outputs.sarif-file }}"

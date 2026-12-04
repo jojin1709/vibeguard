@@ -1,0 +1,167 @@
+name: 'VibeGuard Security Scan'
+description: 'Fast, deterministic security guardrail and AI-fix generator for AI-generated web apps'
+author: 'JOJIN JOHN'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: 'Path to scan'
+    required: false
+    default: '.'
+  format:
+    description: 'Output format (terminal, json, sarif)'
+    required: false
+    default: 'sarif'
+  min-severity:
+    description: 'Minimum severity to report and fail on (medium, high, critical)'
+    required: false
+    default: 'medium'
+  fail-on-findings:
+    description: 'Whether to fail the workflow step when findings are detected'
+    required: false
+    default: 'true'
+  sarif-file:
+    description: 'Output file path when format is sarif'
+    required: false
+    default: 'vibeguard.sarif'
+  upload-sarif:
+    description: 'Upload SARIF results to GitHub Code Scanning'
+    required: false
+    default: 'true'
+
+outputs:
+  findings-count:
+    description: 'Number of findings detected'
+    value: ${{ steps.run-vibeguard.outputs.findings-count }}
+  sarif-file:
+    description: 'Path to the generated SARIF report'
+    value: ${{ steps.run-vibeguard.outputs.sarif-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install VibeGuard binary
+      id: install-vibeguard
+      shell: bash
+      run: |
+        set -euo pipefail
+        BIN_DIR="${RUNNER_TEMP}/vibeguard-bin"
+        mkdir -p "$BIN_DIR"
+
+        OS="$(uname -s)"
+        ARCH="$(uname -m)"
+        ASSET=""
+        BIN_NAME="vibeguard"
+
+        case "$OS" in
+          Linux)
+            ASSET="vibeguard-linux-x86_64.tar.gz"
+            ;;
+          Darwin)
+            if [ "$ARCH" = "arm64" ]; then
+              ASSET="vibeguard-macos-arm64.tar.gz"
+            else
+              ASSET="vibeguard-macos-x86_64.tar.gz"
+            fi
+            ;;
+          MINGW*|MSYS*|CYGWIN*|Windows_NT)
+            ASSET="vibeguard-windows-x86_64.zip"
+            BIN_NAME="vibeguard.exe"
+            ;;
+          *)
+            echo "Unsupported OS: $OS"
+            ;;
+        esac
+
+        REPO="${{ github.action_repository }}"
+        REF="${{ github.action_ref }}"
+        DOWNLOADED="false"
+
+        if [ -n "$ASSET" ] && [ -n "$REPO" ]; then
+          if [[ "$REF" == v* ]]; then
+            URL="https://github.com/${REPO}/releases/download/${REF}/${ASSET}"
+          else
+            URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+          fi
+
+          echo "Attempting to download prebuilt binary from $URL"
+          if curl -fsSL "$URL" -o "${RUNNER_TEMP}/${ASSET}"; then
+            if [[ "$ASSET" == *.tar.gz ]]; then
+              tar -xzf "${RUNNER_TEMP}/${ASSET}" -C "$BIN_DIR"
+            else
+              unzip -o "${RUNNER_TEMP}/${ASSET}" -d "$BIN_DIR"
+            fi
+            chmod +x "${BIN_DIR}/${BIN_NAME}" || true
+            DOWNLOADED="true"
+          else
+            echo "Prebuilt binary download failed; falling back to Cargo install."
+          fi
+        fi
+
+        if [ "$DOWNLOADED" != "true" ]; then
+          if ! command -v cargo >/dev/null 2>&1; then
+            echo "Cargo not found; install Rust toolchain before fallback." >&2
+            exit 1
+          fi
+          if [ -n "$REPO" ]; then
+            cargo install --git "https://github.com/${REPO}" --locked --root "${RUNNER_TEMP}/vibeguard-cargo"
+            cp "${RUNNER_TEMP}/vibeguard-cargo/bin/${BIN_NAME}" "${BIN_DIR}/${BIN_NAME}"
+          else
+            cargo install --path "${{ github.action_path }}" --locked --root "${RUNNER_TEMP}/vibeguard-cargo"
+            cp "${RUNNER_TEMP}/vibeguard-cargo/bin/${BIN_NAME}" "${BIN_DIR}/${BIN_NAME}"
+          fi
+        fi
+
+        echo "bin=${BIN_DIR}/${BIN_NAME}" >> "$GITHUB_OUTPUT"
+
+    - name: Run VibeGuard
+      id: run-vibeguard
+      shell: bash
+      run: |
+        BIN="${{ steps.install-vibeguard.outputs.bin }}"
+        FORMAT="${{ inputs.format }}"
+        TARGET_PATH="${{ inputs.path }}"
+        MIN_SEV="${{ inputs.min-severity }}"
+        SARIF_FILE="${{ inputs.sarif-file }}"
+
+        set +e
+        if [ "$FORMAT" = "sarif" ]; then
+          "$BIN" scan "$TARGET_PATH" --format sarif --min-severity "$MIN_SEV" > "$SARIF_FILE"
+          EXIT_CODE=$?
+          echo "sarif-file=$SARIF_FILE" >> "$GITHUB_OUTPUT"
+          COUNT=$(jq '.runs[0].results | length' "$SARIF_FILE" 2>/dev/null || echo 0)
+        elif [ "$FORMAT" = "json" ]; then
+          "$BIN" scan "$TARGET_PATH" --format json --min-severity "$MIN_SEV" | tee "${RUNNER_TEMP}/vibeguard.json"
+          EXIT_CODE=${PIPESTATUS[0]}
+          COUNT=$(jq '.summary.total' "${RUNNER_TEMP}/vibeguard.json" 2>/dev/null || echo 0)
+        else
+          "$BIN" scan "$TARGET_PATH" --format terminal --min-severity "$MIN_SEV"
+          EXIT_CODE=$?
+          COUNT=$("$BIN" scan "$TARGET_PATH" --format json --min-severity "$MIN_SEV" | jq '.summary.total' 2>/dev/null || echo 0)
+        fi
+        set -e
+
+        echo "findings-count=$COUNT" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: always() && inputs.upload-sarif == 'true' && inputs.format == 'sarif'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: vibeguard
+
+    - name: Enforce fail-on-findings
+      if: always()
+      shell: bash
+      run: |
+        EXIT_CODE="${{ steps.run-vibeguard.outputs.exit-code }}"
+        if [ "$EXIT_CODE" = "2" ]; then
+          exit 2
+        fi
+        if [ "${{ inputs.fail-on-findings }}" = "true" ] && [ "$EXIT_CODE" != "0" ]; then
+          exit "$EXIT_CODE"
+        fi

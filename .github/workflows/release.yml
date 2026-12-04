@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.asset_name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset_name: vibeguard-linux-x86_64
+            ext: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset_name: vibeguard-windows-x86_64
+            ext: zip
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset_name: vibeguard-macos-arm64
+            ext: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            asset_name: vibeguard-macos-x86_64
+            ext: tar.gz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package archive and SHA256 checksum (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/vibeguard" dist/vibeguard
+          chmod +x dist/vibeguard
+          tar -C dist -czf "${{ matrix.asset_name }}.${{ matrix.ext }}" vibeguard
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "${{ matrix.asset_name }}.${{ matrix.ext }}" > "${{ matrix.asset_name }}.${{ matrix.ext }}.sha256"
+          else
+            shasum -a 256 "${{ matrix.asset_name }}.${{ matrix.ext }}" > "${{ matrix.asset_name }}.${{ matrix.ext }}.sha256"
+          fi
+
+      - name: Package archive and SHA256 checksum (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/vibeguard.exe" "dist/vibeguard.exe"
+          Compress-Archive -Path "dist/vibeguard.exe" -DestinationPath "${{ matrix.asset_name }}.${{ matrix.ext }}"
+          $hash = (Get-FileHash "${{ matrix.asset_name }}.${{ matrix.ext }}" -Algorithm SHA256).Hash.ToLower()
+          "$hash  ${{ matrix.asset_name }}.${{ matrix.ext }}" | Out-File -Encoding ascii "${{ matrix.asset_name }}.${{ matrix.ext }}.sha256"
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ matrix.asset_name }}.${{ matrix.ext }}
+            ${{ matrix.asset_name }}.${{ matrix.ext }}.sha256
