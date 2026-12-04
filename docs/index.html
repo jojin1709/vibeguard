@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VibeGuard — Security Guardrail for AI-Generated Web Apps</title>
   <meta name="description" content="Fast, deterministic security guardrail and AI-fix generator built in Rust &amp; Slint for Next.js, Supabase, Firebase, Express &amp; Stripe apps." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%239E1B32'/%3E%3Cpath d='M32 15L47 20V31C47 41.5 39.8 48.2 32 51C24.2 48.2 17 41.5 17 31V20L32 15Z' fill='none' stroke='%23FAF8F5' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M25.5 32.5L30 37L39.5 27.5' fill='none' stroke='%23F2C94C' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -48,6 +49,7 @@
   <main>
     <!-- Hero Section -->
     <section class="hero">
+      <canvas id="spider-canvas" aria-hidden="true"></canvas>
       <div class="container hero-grid">
         <div class="hero-copy">
           <span class="eyebrow-pill mono-label">RUST + SLINT · STATIC GUARDRAIL</span>
@@ -182,49 +184,49 @@
                 <td class="mono-cell">VG001</td>
                 <td><span class="sev-pill sev-critical">Critical</span></td>
                 <td><code>NEXT_PUBLIC_</code>, <code>VITE_</code>, or <code>REACT_APP_</code> exposing <code>SERVICE_ROLE</code>, <code>SECRET</code>, <code>PRIVATE</code>, <code>ADMIN</code>, <code>DATABASE_URL</code>, or <code>STRIPE_SK</code>.</td>
-                <td><a href="rules/VG001.md">VG001.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG001.md" target="_blank" rel="noopener noreferrer">VG001.md ↗</a></td>
               </tr>
               <tr data-severity="high">
                 <td class="mono-cell">VG002</td>
                 <td><span class="sev-pill sev-high">High</span></td>
                 <td>SQL <code>CREATE TABLE</code> migrations missing <code>ENABLE ROW LEVEL SECURITY</code>.</td>
-                <td><a href="rules/VG002.md">VG002.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG002.md" target="_blank" rel="noopener noreferrer">VG002.md ↗</a></td>
               </tr>
               <tr data-severity="high">
                 <td class="mono-cell">VG003</td>
                 <td><span class="sev-pill sev-high">High / Med</span></td>
                 <td>Tree-sitter AST check for Next.js &amp; Express API handlers reading <code>params</code>/<code>id</code> without auth checks (IDOR).</td>
-                <td><a href="rules/VG003.md">VG003.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG003.md" target="_blank" rel="noopener noreferrer">VG003.md ↗</a></td>
               </tr>
               <tr data-severity="critical">
                 <td class="mono-cell">VG004</td>
                 <td><span class="sev-pill sev-critical">Critical</span></td>
                 <td>Wide-open <code>firestore.rules</code> (<code>allow read, write: if true</code>) or <code>database.rules.json</code> (<code>".read": true</code>).</td>
-                <td><a href="rules/VG004.md">VG004.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG004.md" target="_blank" rel="noopener noreferrer">VG004.md ↗</a></td>
               </tr>
               <tr data-severity="critical">
                 <td class="mono-cell">VG005</td>
                 <td><span class="sev-pill sev-critical">Critical</span></td>
                 <td>Unignored <code>.env</code>, <code>.env.local</code>, or <code>.env.production</code> files or missing <code>.gitignore</code> entries.</td>
-                <td><a href="rules/VG005.md">VG005.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG005.md" target="_blank" rel="noopener noreferrer">VG005.md ↗</a></td>
               </tr>
               <tr data-severity="high">
                 <td class="mono-cell">VG006</td>
                 <td><span class="sev-pill sev-high">High</span></td>
                 <td>Wildcard CORS <code>origin: '*'</code> combined with <code>credentials: true</code>.</td>
-                <td><a href="rules/VG006.md">VG006.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG006.md" target="_blank" rel="noopener noreferrer">VG006.md ↗</a></td>
               </tr>
               <tr data-severity="critical">
                 <td class="mono-cell">VG007</td>
                 <td><span class="sev-pill sev-critical">Critical</span></td>
                 <td>Stripe webhook handlers missing <code>stripe.webhooks.constructEvent</code> signature verification.</td>
-                <td><a href="rules/VG007.md">VG007.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG007.md" target="_blank" rel="noopener noreferrer">VG007.md ↗</a></td>
               </tr>
               <tr data-severity="critical">
                 <td class="mono-cell">VG008</td>
                 <td><span class="sev-pill sev-critical">Critical / High</span></td>
                 <td>Hardcoded <code>JWT_SECRET</code>, <code>NEXTAUTH_SECRET</code>, default admin passwords, or live API keys (<code>sk_live_</code>, <code>ghp_</code>, JWTs).</td>
-                <td><a href="rules/VG008.md">VG008.md ↗</a></td>
+                <td><a href="https://github.com/jojin1709/vibeguard/blob/main/docs/rules/VG008.md" target="_blank" rel="noopener noreferrer">VG008.md ↗</a></td>
               </tr>
             </tbody>
           </table>
