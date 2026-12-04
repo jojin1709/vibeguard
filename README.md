@@ -1,12 +1,42 @@
-# VibeGuard
+<h1 align="center">VibeGuard</h1>
 
-[![Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
-[![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-blue.svg)](https://sarifweb.azurewebsites.net/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+<p align="center"><em>Ship AI-generated web apps without shipping wide-open secrets or broken auth.</em></p>
 
-**VibeGuard** is a fast, deterministic security guardrail and AI-fix generator built specifically for AI-generated ("vibe-coded") web apps.
+<p align="center"><em>A fast, deterministic security guardrail and AI-fix generator built in pure Rust for Next.js, Supabase, Firebase, Express &amp; Stripe apps.</em></p>
 
-It scans a project directory in milliseconds, catches high-signal security flaws common in Next.js, Supabase, Firebase, Express, and Stripe apps, explains each issue in plain English, and outputs copy-pasteable fix snippets alongside ready-to-paste AI prompts.
+<p align="center">
+  <a href="https://github.com/jojin1709/vibeguard/releases/latest"><img src="https://img.shields.io/github/v/release/jojin1709/vibeguard?style=flat-square&color=5aa2ff" alt="Latest Release"></a>
+  <a href="https://github.com/jojin1709/vibeguard/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jojin1709/vibeguard/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-30363d?style=flat-square" alt="License: MIT"></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Built%20with-Rust-orange?style=flat-square&logo=rust&logoColor=white" alt="Built with Rust"></a>
+  <a href="https://sarifweb.azurewebsites.net/"><img src="https://img.shields.io/badge/SARIF-2.1.0-214fc4?style=flat-square" alt="SARIF 2.1.0"></a>
+  <br>
+  <a href="https://github.com/jojin1709/vibeguard"><img src="https://img.shields.io/github/stars/jojin1709/vibeguard?style=social" alt="GitHub stars"></a>
+  <a href="https://github.com/sponsors/jojin1709"><img src="https://img.shields.io/github/sponsors/jojin1709?style=social&label=Sponsor" alt="GitHub Sponsors"></a>
+</p>
+
+<p align="center">Single-binary Rust CLI · Parallel Tree-sitter &amp; regex engine · Plain-English explanations · Copy-paste AI prompts</p>
+
+<p align="center">
+  <a href="https://github.com/jojin1709/vibeguard/releases/latest">Download</a> ·
+  <a href="#github-action">GitHub Action</a> ·
+  <a href="#rules">Rules</a> ·
+  <a href="https://github.com/jojin1709/vibeguard/issues">Issues</a>
+</p>
+
+<p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://github.com/sponsors/jojin1709">❤️ Sponsor me</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="mailto:jojinn1709@gmail.com">Email</a></p>
+
+---
+
+## Why VibeGuard
+
+- **Millisecond Scans** — Parallel directory walking (`ignore` + `rayon`) skips `node_modules`, `target`, `.git`, and binaries while scanning `.env*` files.
+- **Built for "Vibe-Coded" Stacks** — Targets the exact security mistakes AI coding assistants make most often in Next.js, Supabase, Firebase, Express, and Stripe projects.
+- **Plain-English Impact** — Every finding explains the real-world exploit in 1–2 clear sentences with zero CVE jargon.
+- **Actionable Fixes + AI Prompts** — Outputs concrete code/SQL/config fixes alongside a ready-to-paste prompt for Cursor, Claude Code, or Antigravity.
+- **CI/CD & Agent Ready** — Supports colored terminal output, structured JSON, and valid **SARIF 2.1.0** for GitHub Code Scanning.
+
+---
 
 ## Rules
 
@@ -21,11 +51,23 @@ It scans a project directory in milliseconds, catches high-signal security flaws
 | `VG007` | Critical | Stripe webhook handlers missing `stripe.webhooks.constructEvent` signature verification |
 | `VG008` | Critical / High | Hardcoded `JWT_SECRET`, `NEXTAUTH_SECRET`, default admin passwords, or live API key prefixes (`sk_live_`, `ghp_`, JWTs) |
 
+---
+
+## Confidence Levels
+
+Every finding includes a `confidence` rating (`High`, `Medium`, `Low`) to help you prioritize triage:
+
+- **High** — Deterministic pattern with minimal false-positive risk (e.g., `NEXT_PUBLIC_*_SERVICE_ROLE` in `.env`, missing `ENABLE ROW LEVEL SECURITY` in SQL, `allow read, write: if true` in `firestore.rules`, hardcoded `sk_live_` keys).
+- **Medium** — Strong heuristic indicator where context can occasionally mitigate the risk (e.g., `VG003` when an API handler performs an obvious unprotected `findUnique` / `findById` / `.eq()` lookup by `params.id` with no auth checks in the file).
+- **Low** — Advisory signal worth a quick human or AI review (e.g., `VG003` when an API handler references `params` without an auth check in the handler body, but without an obvious unprotected ID-keyed database lookup).
+
+---
+
 ## Installation
 
 ### Prebuilt Release Binary
 
-Download the latest archive for your platform from [GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest) (each release includes `.sha256` checksums):
+Download the latest archive for your platform from **[GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest)** (each release includes `.sha256` checksums):
 
 ```bash
 # Linux (x86_64)
@@ -42,6 +84,8 @@ sudo mv vibeguard /usr/local/bin/
 ```bash
 cargo install --git https://github.com/jojin1709/vibeguard
 ```
+
+---
 
 ## Usage
 
@@ -85,17 +129,13 @@ Scanned 7 file(s) in 21 ms
 
 ### Exit Codes
 
-- `0`: No findings meet or exceed `--min-severity`
-- `1`: One or more findings meet or exceed `--min-severity`
-- `2`: Tool error (bad path, unreadable or invalid `.vibeguard.toml`, or invalid CLI arguments)
+| Code | Meaning |
+| --- | --- |
+| `0` | Clean — no findings meet or exceed `--min-severity` |
+| `1` | Findings detected at or above `--min-severity` |
+| `2` | Tool error (bad path, unreadable/invalid `.vibeguard.toml`, or invalid CLI arguments) |
 
-## Confidence Levels
-
-Every finding includes a `confidence` rating (`High`, `Medium`, `Low`) to help you prioritize triage:
-
-- **High**: Deterministic pattern with minimal false-positive risk (e.g., `NEXT_PUBLIC_*_SERVICE_ROLE` in `.env`, missing `ENABLE ROW LEVEL SECURITY` in SQL, `allow read, write: if true` in `firestore.rules`, hardcoded `sk_live_` keys).
-- **Medium**: Strong heuristic indicator where context can occasionally mitigate the risk (e.g., `VG003` when an API handler performs an obvious unprotected `findUnique` / `findById` / `.eq()` lookup by `params.id` with no auth checks in the file).
-- **Low**: Advisory signal worth a quick human or AI review (e.g., `VG003` when an API handler references `params` without an auth check in the handler body, but without an obvious unprotected ID-keyed database lookup).
+---
 
 ## Configuration (`.vibeguard.toml`)
 
@@ -106,6 +146,8 @@ exclude = ["tests/**", "scripts/seed.ts"]
 disable_rules = ["VG003"]
 min_severity = "high"
 ```
+
+---
 
 ## Inline Suppression
 
@@ -119,6 +161,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 ```
 
 For `.env` or `.sql` files, use `# vibeguard-ignore VG001` or `-- vibeguard-ignore VG002` (omit the rule ID to suppress all rules on that line).
+
+---
 
 ## GitHub Action
 
@@ -149,13 +193,47 @@ jobs:
         run: echo "Findings detected: ${{ steps.scan.outputs.findings-count }}"
 ```
 
-## Development
+---
 
-```bash
-cargo build
-cargo test
+## Architecture
+
+```mermaid
+flowchart LR
+    CLI["main.rs (clap CLI)"] --> SCAN["scanner.rs (ignore + rayon)"]
+    CFG[".vibeguard.toml (config.rs)"] --> SCAN
+    SCAN --> RULES["rules/ (VG001–VG008 + Tree-sitter)"]
+    RULES --> SUPP["Inline Suppression"]
+    SUPP --> OUT["output.rs (Terminal | JSON | SARIF 2.1.0)"]
 ```
 
-## Author
+| Module | Responsibility |
+| --- | --- |
+| [`src/main.rs`](src/main.rs) | `clap` CLI entrypoint, severity filtering, and exit codes (`0` / `1` / `2`). |
+| [`src/config.rs`](src/config.rs) | Optional `.vibeguard.toml` loader (`exclude`, `disable_rules`, `min_severity`). |
+| [`src/scanner.rs`](src/scanner.rs) | Parallel directory walker (`ignore` + `rayon`) and inline `vibeguard-ignore` suppression. |
+| [`src/rules/`](src/rules/mod.rs) | `Rule` trait, `Finding` model, and rules `VG001`–`VG008` (including Tree-sitter AST analysis). |
+| [`src/output.rs`](src/output.rs) | Colored terminal formatter, JSON serializer, and SARIF 2.1.0 exporter. |
 
-Developed by **JOJIN JOHN** — licensed under the [MIT License](LICENSE).
+---
+
+## Sponsors & Connect
+
+<p align="center">
+  <strong>VibeGuard</strong> is free and open-source under the MIT License. If it caught a bug before production or saved you time, please consider sponsoring or connecting!
+</p>
+
+<p align="center">
+  <a href="https://github.com/sponsors/jojin1709"><img src="https://img.shields.io/badge/Sponsor_on_GitHub-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
+  <a href="https://buymeacoffee.com/jojin1709"><img src="https://img.shields.io/badge/Buy_me_a_coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+  <a href="https://www.linkedin.com/in/jojin-john/"><img src="https://img.shields.io/badge/LinkedIn-JOJIN_JOHN-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+</p>
+
+---
+
+## License
+
+VibeGuard is open-source software licensed under the **[MIT License](LICENSE)**.
+
+<p align="center">
+  <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="https://github.com/sponsors/jojin1709">Sponsor</a></sub>
+</p>
