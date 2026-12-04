@@ -80,32 +80,24 @@ runs:
         REF="${{ github.action_ref }}"
         DOWNLOADED="false"
 
-        if [ -n "$ASSET" ] && [ -n "$REPO" ]; then
+        if [ "$OS" = "Linux" ] && [ -n "$REPO" ]; then
           TAG=""
-          # Exact semver tag (e.g. v0.1.0) vs moving major tag (e.g. v1) or branch/empty
           if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([+-].*)?$ ]]; then
             TAG="$REF"
           else
-            echo "Resolving latest release tag from GitHub API for ${REPO} (ref: '${REF}')..."
             TAG=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | jq -r '.tag_name // empty' 2>/dev/null || true)
           fi
 
           if [ -n "$TAG" ]; then
-            URL="https://github.com/${REPO}/releases/download/${TAG}/${ASSET}"
-            echo "Attempting to download prebuilt binary from $URL"
-            if curl -fsSL "$URL" -o "${RUNNER_TEMP}/${ASSET}"; then
-              if [[ "$ASSET" == *.tar.gz ]]; then
-                tar -xzf "${RUNNER_TEMP}/${ASSET}" -C "$BIN_DIR"
-              else
-                unzip -o "${RUNNER_TEMP}/${ASSET}" -d "$BIN_DIR"
-              fi
-              chmod +x "${BIN_DIR}/${BIN_NAME}" || true
+            VER="${TAG#v}"
+            DEB_URL="https://github.com/${REPO}/releases/download/${TAG}/vibeguard_${VER}_amd64.deb"
+            echo "Attempting to download ${DEB_URL}"
+            if curl -fsSL "$DEB_URL" -o "${RUNNER_TEMP}/vibeguard.deb"; then
+              dpkg-deb -x "${RUNNER_TEMP}/vibeguard.deb" "$BIN_DIR"
+              cp "${BIN_DIR}/usr/bin/vibeguard" "${BIN_DIR}/${BIN_NAME}"
+              chmod +x "${BIN_DIR}/${BIN_NAME}"
               DOWNLOADED="true"
-            else
-              echo "Prebuilt binary download failed for tag ${TAG}; falling back to Cargo install."
             fi
-          else
-            echo "Could not resolve a release tag; falling back to Cargo install."
           fi
         fi
 

@@ -115,19 +115,12 @@ jobs:
           cargo build --release --locked --target x86_64-unknown-linux-gnu --bin vibeguard
           cargo build --release --locked --target x86_64-unknown-linux-gnu --features gui --bin vibeguard-gui
 
-      - name: Package .tar.gz, .deb, and SHA256 checksums
+      - name: Package .deb
         shell: bash
         run: |
           set -euo pipefail
           VER="${{ needs.prepare.outputs.version }}"
           REL_DIR="target/x86_64-unknown-linux-gnu/release"
-
-          mkdir -p dist/tar
-          cp "${REL_DIR}/vibeguard" dist/tar/vibeguard
-          cp "${REL_DIR}/vibeguard-gui" dist/tar/vibeguard-gui
-          chmod +x dist/tar/vibeguard dist/tar/vibeguard-gui
-          tar -C dist/tar -czf "dist/vibeguard-linux-x86_64.tar.gz" vibeguard vibeguard-gui
-          sha256sum "dist/vibeguard-linux-x86_64.tar.gz" > "dist/vibeguard-linux-x86_64.tar.gz.sha256"
 
           DEB_ROOT="dist/deb"
           mkdir -p "${DEB_ROOT}/DEBIAN" \
@@ -163,17 +156,13 @@ jobs:
 
           DEB_NAME="vibeguard_${VER}_amd64.deb"
           dpkg-deb --build "${DEB_ROOT}" "dist/${DEB_NAME}"
-          sha256sum "dist/${DEB_NAME}" > "dist/${DEB_NAME}.sha256"
 
       - name: Upload Linux release assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            dist/vibeguard-linux-x86_64.tar.gz
-            dist/vibeguard-linux-x86_64.tar.gz.sha256
             dist/vibeguard_*_amd64.deb
-            dist/vibeguard_*_amd64.deb.sha256
 
   build-macos:
     name: Build macOS ${{ matrix.arch }} (.dmg & .tar.gz)
@@ -209,7 +198,7 @@ jobs:
           cargo build --release --locked --target ${{ matrix.target }} --bin vibeguard
           cargo build --release --locked --target ${{ matrix.target }} --features gui --bin vibeguard-gui
 
-      - name: Package .tar.gz, .dmg, and SHA256 checksums
+      - name: Package .dmg
         shell: bash
         run: |
           set -euo pipefail
@@ -217,13 +206,7 @@ jobs:
           REL_DIR="target/${{ matrix.target }}/release"
           ARCH="${{ matrix.arch }}"
 
-          mkdir -p dist/tar
-          cp "${REL_DIR}/vibeguard" dist/tar/vibeguard
-          cp "${REL_DIR}/vibeguard-gui" dist/tar/vibeguard-gui
-          chmod +x dist/tar/vibeguard dist/tar/vibeguard-gui
-          tar -C dist/tar -czf "dist/vibeguard-macos-${ARCH}.tar.gz" vibeguard vibeguard-gui
-          shasum -a 256 "dist/vibeguard-macos-${ARCH}.tar.gz" > "dist/vibeguard-macos-${ARCH}.tar.gz.sha256"
-
+          mkdir -p dist
           APP_DIR="dist/dmg/VibeGuard.app"
           mkdir -p "${APP_DIR}/Contents/MacOS" "${APP_DIR}/Contents/Resources"
           cp "${REL_DIR}/vibeguard-gui" "${APP_DIR}/Contents/MacOS/vibeguard-gui"
@@ -259,17 +242,13 @@ jobs:
           ln -s /Applications dist/dmg/Applications
           DMG_NAME="VibeGuard-${VER}-macos-${ARCH}.dmg"
           hdiutil create -volname "VibeGuard" -srcfolder dist/dmg -ov -format UDZO "dist/${DMG_NAME}"
-          shasum -a 256 "dist/${DMG_NAME}" > "dist/${DMG_NAME}.sha256"
 
       - name: Upload macOS release assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
-            dist/vibeguard-macos-*.tar.gz
-            dist/vibeguard-macos-*.tar.gz.sha256
             dist/VibeGuard-*-macos-*.dmg
-            dist/VibeGuard-*-macos-*.dmg.sha256
 
   build-windows:
     name: Build Windows Installer & Portable Zip
@@ -301,7 +280,7 @@ jobs:
         shell: pwsh
         run: choco install innosetup -y
 
-      - name: Build Installer, Portable Zip, and SHA256 checksums
+      - name: Build Windows Installer
         shell: pwsh
         run: |
           $ver = "${{ needs.prepare.outputs.version }}"
@@ -310,24 +289,9 @@ jobs:
           & $iscc "/DAppVersion=$ver" "/DSourceDir=..\$releaseDir" "installer\vibeguard.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $setupExe = "dist\VibeGuard-Setup-$ver.exe"
-          $setupHash = (Get-FileHash $setupExe -Algorithm SHA256).Hash.ToLower()
-          "$setupHash  VibeGuard-Setup-$ver.exe" | Out-File -Encoding ascii "$setupExe.sha256"
-
-          New-Item -ItemType Directory -Force -Path dist\portable | Out-Null
-          Copy-Item "$releaseDir\vibeguard-gui.exe" "dist\portable\vibeguard-gui.exe"
-          Copy-Item "$releaseDir\vibeguard.exe" "dist\portable\vibeguard.exe"
-          $zipPath = "dist\vibeguard-windows-x86_64.zip"
-          Compress-Archive -Path "dist\portable\*" -DestinationPath $zipPath -Force
-          $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
-          "$zipHash  vibeguard-windows-x86_64.zip" | Out-File -Encoding ascii "$zipPath.sha256"
-
       - name: Upload Windows release assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           files: |
             dist/VibeGuard-Setup-*.exe
-            dist/VibeGuard-Setup-*.exe.sha256
-            dist/vibeguard-windows-x86_64.zip
-            dist/vibeguard-windows-x86_64.zip.sha256
