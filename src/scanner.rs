@@ -44,9 +44,10 @@ pub struct ScanResult {
 /// Scans the given root directory (or single file) using all built-in rules and optional `.vibeguard.toml`.
 pub fn scan_directory(root: &Path) -> Result<ScanResult> {
     let start = Instant::now();
-    let canonical_root = root
+    let canonical_raw = root
         .canonicalize()
         .with_context(|| format!("Failed to access path: {}", root.display()))?;
+    let canonical_root = strip_windows_verbatim_prefix(canonical_raw);
 
     let config = VibeguardConfig::load(&canonical_root)?;
     let paths = collect_candidate_paths(&canonical_root);
@@ -235,4 +236,16 @@ fn load_file_context(root: &Path, path: PathBuf) -> Option<FileContext> {
         relative_path: rel,
         content,
     })
+}
+
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(s) = path.to_str() {
+            if let Some(stripped) = s.strip_prefix(r"\\?\") {
+                return PathBuf::from(stripped);
+            }
+        }
+    }
+    path
 }

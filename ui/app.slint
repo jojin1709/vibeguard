@@ -38,11 +38,12 @@ component NavButton inherits Rectangle {
     in property <string> label;
     in property <bool> active;
     in property <bool> is-dark;
+    in property <bool> is-amoled;
     callback clicked();
 
     height: 36px;
     border-radius: 8px;
-    background: active ? #0a84ff : touch.has-hover ? (is-dark ? #3a3a3c : #e5e5ea) : transparent;
+    background: active ? #0a84ff : touch.has-hover ? (is-amoled ? #16161c : is-dark ? #3a3a3c : #e5e5ea) : transparent;
 
     touch := TouchArea {
         clicked => { root.clicked(); }
@@ -65,18 +66,22 @@ export component AppWindow inherits Window {
     title: "VibeGuard";
     icon: @image-url("../assets/logo.png");
     min-width: 980px;
-    min-height: 660px;
-    preferred-width: 1140px;
-    preferred-height: 760px;
+    min-height: 680px;
+    preferred-width: 1160px;
+    preferred-height: 780px;
 
-    property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
-    property <color> bg-primary: is-dark ? #1c1c1e : #f5f5f7;
-    property <color> bg-sidebar: is-dark ? #242426 : #ececef;
-    property <color> bg-card: is-dark ? #2c2c2e : #ffffff;
-    property <color> bg-subtle: is-dark ? #3a3a3c : #f0f1f4;
+    // 0: System, 1: Light, 2: Dark, 3: AMOLED Black
+    in-out property <int> theme-mode: 0;
+    property <bool> is-amoled: theme-mode == 3;
+    property <bool> is-dark: theme-mode == 2 || theme-mode == 3 || (theme-mode == 0 && Palette.color-scheme == ColorScheme.dark);
+
+    property <color> bg-primary: is-amoled ? #000000 : is-dark ? #1c1c1e : #f5f5f7;
+    property <color> bg-sidebar: is-amoled ? #050507 : is-dark ? #242426 : #ececef;
+    property <color> bg-card: is-amoled ? #0b0b0e : is-dark ? #2c2c2e : #ffffff;
+    property <color> bg-subtle: is-amoled ? #141419 : is-dark ? #3a3a3c : #f0f1f4;
     property <color> text-primary: is-dark ? #f5f5f7 : #1d1d1f;
-    property <color> text-secondary: is-dark ? #aeaeb2 : #6e6e73;
-    property <color> border-col: is-dark ? #3f3f46 : #e2e2e7;
+    property <color> text-secondary: is-amoled ? #9ca3af : is-dark ? #aeaeb2 : #6e6e73;
+    property <color> border-col: is-amoled ? #202028 : is-dark ? #3f3f46 : #e2e2e7;
     property <color> accent: #0a84ff;
 
     background: bg-primary;
@@ -106,38 +111,48 @@ export component AppWindow inherits Window {
     in-out property <bool> copied-prompt: false;
     in-out property <string> error-message: "";
 
-    // Settings (.vibeguard.toml)
+    // Settings (.vibeguard.toml) — positive "Enabled Rules" booleans
     in-out property <int> cfg-min-severity: 0; // 0: Medium, 1: High, 2: Critical
     in-out property <string> cfg-exclude: "";
-    in-out property <bool> cfg-disable-vg001: false;
-    in-out property <bool> cfg-disable-vg002: false;
-    in-out property <bool> cfg-disable-vg003: false;
-    in-out property <bool> cfg-disable-vg004: false;
-    in-out property <bool> cfg-disable-vg005: false;
-    in-out property <bool> cfg-disable-vg006: false;
-    in-out property <bool> cfg-disable-vg007: false;
-    in-out property <bool> cfg-disable-vg008: false;
+    in-out property <bool> cfg-enable-vg001: true;
+    in-out property <bool> cfg-enable-vg002: true;
+    in-out property <bool> cfg-enable-vg003: true;
+    in-out property <bool> cfg-enable-vg004: true;
+    in-out property <bool> cfg-enable-vg005: true;
+    in-out property <bool> cfg-enable-vg006: true;
+    in-out property <bool> cfg-enable-vg007: true;
+    in-out property <bool> cfg-enable-vg008: true;
     in-out property <bool> cfg-saved-banner: false;
 
+    // Updater state
     in-out property <string> app-version: "0.1.0";
+    in-out property <string> update-status: "You are on the latest checked version.";
+    in-out property <bool> update-checking: false;
+    in-out property <bool> update-available: false;
+    in-out property <string> update-latest-tag: "";
+    in-out property <string> update-download-url: "";
 
     callback choose-folder();
     callback start-scan(string);
     callback select-recent(string);
+    callback clear-recent();
     callback apply-filters(int, string, string);
     callback select-finding(int);
     callback copy-fix(string);
     callback copy-prompt(string);
     callback open-file-location(string, int);
     callback export-report(string);
-    callback save-settings();
+    callback save-settings(bool);
+    callback set-theme(int);
+    callback check-updates();
+    callback install-update();
     callback open-url(string);
     callback dismiss-error();
 
     HorizontalLayout {
         // Left Sidebar
         Rectangle {
-            width: 210px;
+            width: 220px;
             background: bg-sidebar;
             VerticalLayout {
                 padding: 16px;
@@ -145,11 +160,11 @@ export component AppWindow inherits Window {
 
                 HorizontalLayout {
                     spacing: 10px;
-                    padding-bottom: 12px;
+                    padding-bottom: 14px;
                     Image {
                         source: @image-url("../assets/logo.png");
-                        width: 28px;
-                        height: 28px;
+                        width: 30px;
+                        height: 30px;
                     }
                     VerticalLayout {
                         alignment: center;
@@ -171,42 +186,53 @@ export component AppWindow inherits Window {
                     label: "Home";
                     active: root.current-screen == 0;
                     is-dark: root.is-dark;
+                    is-amoled: root.is-amoled;
                     clicked => { root.current-screen = 0; }
                 }
                 NavButton {
                     label: "Results" + (root.total-count > 0 ? " (" + root.total-count + ")" : "");
                     active: root.current-screen == 2;
                     is-dark: root.is-dark;
+                    is-amoled: root.is-amoled;
                     clicked => { root.current-screen = 2; }
                 }
                 NavButton {
                     label: "Settings";
                     active: root.current-screen == 3;
                     is-dark: root.is-dark;
+                    is-amoled: root.is-amoled;
                     clicked => { root.current-screen = 3; }
                 }
                 NavButton {
-                    label: "About";
+                    label: "About & Legal";
                     active: root.current-screen == 4;
                     is-dark: root.is-dark;
+                    is-amoled: root.is-amoled;
                     clicked => { root.current-screen = 4; }
                 }
 
                 Rectangle { vertical-stretch: 1; }
 
-                if root.selected-folder != "": VerticalLayout {
-                    spacing: 4px;
-                    Text {
-                        text: "Active Project";
-                        color: text-secondary;
-                        font-size: 11px;
-                        font-weight: 600;
-                    }
-                    Text {
-                        text: root.selected-folder;
-                        color: text-primary;
-                        font-size: 11px;
-                        wrap: word-wrap;
+                if root.selected-folder != "": Rectangle {
+                    background: bg-card;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: border-col;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 4px;
+                        Text {
+                            text: "ACTIVE PROJECT";
+                            color: text-secondary;
+                            font-size: 10px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: root.selected-folder;
+                            color: text-primary;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                        }
                     }
                 }
             }
@@ -220,7 +246,7 @@ export component AppWindow inherits Window {
 
             // Friendly Error Banner
             if root.error-message != "": Rectangle {
-                background: #fee2e2;
+                background: is-dark ? #3b0d0c : #fee2e2;
                 border-radius: 10px;
                 border-width: 1px;
                 border-color: #ef4444;
@@ -229,7 +255,7 @@ export component AppWindow inherits Window {
                     spacing: 12px;
                     Text {
                         text: root.error-message;
-                        color: #991b1b;
+                        color: is-dark ? #fecaca : #991b1b;
                         font-size: 13px;
                         wrap: word-wrap;
                         horizontal-stretch: 1;
@@ -243,113 +269,158 @@ export component AppWindow inherits Window {
             }
 
             // SCREEN 0: HOME
-            if root.current-screen == 0: VerticalLayout {
-                spacing: 20px;
-                vertical-stretch: 1;
-
+            if root.current-screen == 0: ScrollView {
                 VerticalLayout {
-                    spacing: 4px;
-                    Text {
-                        text: "Scan a Project";
-                        color: text-primary;
-                        font-size: 24px;
-                        font-weight: 700;
-                    }
-                    Text {
-                        text: "Catch leaked secrets, missing RLS, IDORs, and insecure configs before you ship.";
-                        color: text-secondary;
-                        font-size: 14px;
-                    }
-                }
+                    alignment: start;
+                    spacing: 18px;
 
-                // Drop / Choose Card
-                Rectangle {
-                    background: bg-card;
-                    border-radius: 14px;
-                    border-width: 1px;
-                    border-color: border-col;
                     VerticalLayout {
-                        padding: 28px;
-                        spacing: 16px;
-                        alignment: center;
-
+                        spacing: 4px;
                         Text {
-                            text: "Choose or paste your project folder";
+                            text: "Scan a Project";
                             color: text-primary;
-                            font-size: 16px;
-                            font-weight: 600;
-                            horizontal-alignment: center;
+                            font-size: 24px;
+                            font-weight: 700;
                         }
                         Text {
-                            text: "You can also right-click any folder in Windows Explorer and choose \"Scan with VibeGuard\".";
+                            text: "Catch leaked secrets, missing RLS, IDORs, and insecure configs in milliseconds.";
                             color: text-secondary;
-                            font-size: 12px;
-                            horizontal-alignment: center;
+                            font-size: 14px;
                         }
+                    }
 
-                        HorizontalLayout {
-                            spacing: 10px;
-                            LineEdit {
-                                text <=> root.selected-folder;
-                                placeholder-text: "C:\\path\\to\\your-project";
-                                horizontal-stretch: 1;
+                    // Choose Folder Card
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 24px;
+                            spacing: 14px;
+
+                            Text {
+                                text: "Choose or paste your project folder";
+                                color: text-primary;
+                                font-size: 16px;
+                                font-weight: 600;
                             }
-                            Button {
-                                text: "Choose Project Folder";
-                                clicked => { root.choose-folder(); }
+                            Text {
+                                text: "Tip: You can also right-click any folder in Windows Explorer and choose \"Scan with VibeGuard\".";
+                                color: text-secondary;
+                                font-size: 12px;
                             }
-                            Button {
-                                text: "Scan";
-                                primary: true;
-                                enabled: root.selected-folder != "";
-                                clicked => { root.start-scan(root.selected-folder); }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                LineEdit {
+                                    text <=> root.selected-folder;
+                                    placeholder-text: "C:\\path\\to\\your-project";
+                                    horizontal-stretch: 1;
+                                }
+                                Button {
+                                    text: "Choose Project Folder";
+                                    clicked => { root.choose-folder(); }
+                                }
+                                Button {
+                                    text: "Scan";
+                                    primary: true;
+                                    enabled: root.selected-folder != "";
+                                    clicked => { root.start-scan(root.selected-folder); }
+                                }
                             }
                         }
                     }
-                }
 
-                // Recent Folders
-                if root.recent-folders.length > 0: Rectangle {
-                    background: bg-card;
-                    border-radius: 14px;
-                    border-width: 1px;
-                    border-color: border-col;
-                    vertical-stretch: 1;
-                    VerticalLayout {
-                        padding: 20px;
-                        spacing: 10px;
-                        Text {
-                            text: "Recent Folders";
-                            color: text-primary;
-                            font-size: 15px;
-                            font-weight: 600;
-                        }
-                        ScrollView {
+                    // Quick Overview Strip
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Rectangle {
+                            background: bg-card;
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: border-col;
+                            horizontal-stretch: 1;
                             VerticalLayout {
-                                spacing: 6px;
-                                for folder in root.recent-folders: Rectangle {
-                                    height: 38px;
-                                    border-radius: 8px;
-                                    background: rf-touch.has-hover ? bg-subtle : transparent;
-                                    rf-touch := TouchArea {
-                                        clicked => { root.select-recent(folder); }
+                                padding: 14px;
+                                spacing: 4px;
+                                Text { text: "8 Security Rules"; color: text-primary; font-size: 13px; font-weight: 700; }
+                                Text { text: "Secrets, RLS, IDOR, Firebase, CORS & Stripe"; color: text-secondary; font-size: 11px; wrap: word-wrap; }
+                            }
+                        }
+                        Rectangle {
+                            background: bg-card;
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: border-col;
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 4px;
+                                Text { text: "100% Local & Private"; color: text-primary; font-size: 13px; font-weight: 700; }
+                                Text { text: "Your source code and .env files never leave your PC"; color: text-secondary; font-size: 11px; wrap: word-wrap; }
+                            }
+                        }
+                        Rectangle {
+                            background: bg-card;
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: border-col;
+                            horizontal-stretch: 1;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 4px;
+                                Text { text: "AI-Ready Fixes"; color: text-primary; font-size: 13px; font-weight: 700; }
+                                Text { text: "One-click copy for code fixes and AI prompts"; color: text-secondary; font-size: 11px; wrap: word-wrap; }
+                            }
+                        }
+                    }
+
+                    // Recent Folders
+                    if root.recent-folders.length > 0: Rectangle {
+                        background: bg-card;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 10px;
+                            HorizontalLayout {
+                                Text {
+                                    text: "Recent Folders";
+                                    color: text-primary;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                }
+                                Button {
+                                    text: "Clear";
+                                    clicked => { root.clear-recent(); }
+                                }
+                            }
+                            for folder in root.recent-folders: Rectangle {
+                                height: 36px;
+                                border-radius: 8px;
+                                background: rf-touch.has-hover ? bg-subtle : transparent;
+                                rf-touch := TouchArea {
+                                    clicked => { root.select-recent(folder); }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    Text {
+                                        text: folder;
+                                        color: root.accent;
+                                        font-size: 13px;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
                                     }
-                                    HorizontalLayout {
-                                        padding-left: 12px;
-                                        padding-right: 12px;
-                                        Text {
-                                            text: folder;
-                                            color: root.accent;
-                                            font-size: 13px;
-                                            vertical-alignment: center;
-                                            horizontal-stretch: 1;
-                                        }
-                                        Text {
-                                            text: "Scan →";
-                                            color: text-secondary;
-                                            font-size: 12px;
-                                            vertical-alignment: center;
-                                        }
+                                    Text {
+                                        text: "Scan →";
+                                        color: text-secondary;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
                                     }
                                 }
                             }
@@ -399,7 +470,7 @@ export component AppWindow inherits Window {
 
                 // Header + Export Buttons
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: 10px;
                     VerticalLayout {
                         horizontal-stretch: 1;
                         Text {
@@ -442,7 +513,7 @@ export component AppWindow inherits Window {
                         border-width: 1px;
                         border-color: border-col;
                         horizontal-stretch: 1;
-                        height: 76px;
+                        height: 74px;
                         VerticalLayout {
                             padding: 14px;
                             Text { text: "Critical"; color: text-secondary; font-size: 12px; font-weight: 600; }
@@ -455,7 +526,7 @@ export component AppWindow inherits Window {
                         border-width: 1px;
                         border-color: border-col;
                         horizontal-stretch: 1;
-                        height: 76px;
+                        height: 74px;
                         VerticalLayout {
                             padding: 14px;
                             Text { text: "High"; color: text-secondary; font-size: 12px; font-weight: 600; }
@@ -468,7 +539,7 @@ export component AppWindow inherits Window {
                         border-width: 1px;
                         border-color: border-col;
                         horizontal-stretch: 1;
-                        height: 76px;
+                        height: 74px;
                         VerticalLayout {
                             padding: 14px;
                             Text { text: "Medium"; color: text-secondary; font-size: 12px; font-weight: 600; }
@@ -506,28 +577,44 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                // Green "No issues found" state OR Findings Split View
+                // Refined Green "No issues found" state OR Findings Split View
                 if root.total-count == 0: Rectangle {
-                    background: is-dark ? #064e3b : #ecfdf5;
+                    background: bg-card;
                     border-radius: 14px;
                     border-width: 1px;
                     border-color: #10b981;
                     vertical-stretch: 1;
                     VerticalLayout {
                         alignment: center;
-                        spacing: 8px;
+                        spacing: 12px;
+                        padding: 32px;
                         Text {
-                            text: "No issues found";
-                            color: is-dark ? #a7f3d0 : #065f46;
-                            font-size: 20px;
+                            text: "✔ No issues found";
+                            color: #10b981;
+                            font-size: 22px;
                             font-weight: 700;
                             horizontal-alignment: center;
                         }
                         Text {
-                            text: "All scanned files passed VibeGuard security checks.";
-                            color: is-dark ? #6ee7b7 : #047857;
+                            text: "All " + root.files-scanned + " scanned file(s) passed VibeGuard checks (respecting .vibeguard.toml exclusions).";
+                            color: text-secondary;
                             font-size: 13px;
                             horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            padding-top: 6px;
+                            Button {
+                                text: "Scan Another Folder";
+                                primary: true;
+                                clicked => { root.choose-folder(); }
+                            }
+                            Button {
+                                text: "Project Settings";
+                                clicked => { root.current-screen = 3; }
+                            }
                         }
                     }
                 }
@@ -542,15 +629,16 @@ export component AppWindow inherits Window {
                         border-radius: 12px;
                         border-width: 1px;
                         border-color: border-col;
-                        width: 400px;
+                        width: 390px;
                         ScrollView {
                             VerticalLayout {
+                                alignment: start;
                                 padding: 8px;
                                 spacing: 6px;
                                 for item in root.findings: Rectangle {
                                     border-radius: 8px;
                                     background: item.index == root.selected-finding-idx
-                                        ? (is-dark ? #1e3a5f : #e8f2ff)
+                                        ? (is-amoled ? #0c1f3a : is-dark ? #1e3a5f : #e8f2ff)
                                         : (row-touch.has-hover ? bg-subtle : transparent);
                                     border-width: item.index == root.selected-finding-idx ? 1px : 0px;
                                     border-color: root.accent;
@@ -618,6 +706,7 @@ export component AppWindow inherits Window {
 
                         if root.selected-finding-idx >= 0: ScrollView {
                             VerticalLayout {
+                                alignment: start;
                                 padding: 20px;
                                 spacing: 14px;
 
@@ -763,36 +852,17 @@ export component AppWindow inherits Window {
             // SCREEN 3: SETTINGS
             if root.current-screen == 3: ScrollView {
                 VerticalLayout {
+                    alignment: start;
                     spacing: 16px;
+
                     Text {
-                        text: "Project Settings (.vibeguard.toml)";
+                        text: "Settings";
                         color: text-primary;
-                        font-size: 22px;
+                        font-size: 24px;
                         font-weight: 700;
                     }
-                    Text {
-                        text: root.selected-folder != ""
-                            ? "Editing configuration for: " + root.selected-folder
-                            : "Choose a project folder on the Home screen to load and save .vibeguard.toml.";
-                        color: text-secondary;
-                        font-size: 13px;
-                    }
 
-                    if root.cfg-saved-banner: Rectangle {
-                        background: is-dark ? #064e3b : #ecfdf5;
-                        border-radius: 8px;
-                        border-width: 1px;
-                        border-color: #10b981;
-                        HorizontalLayout {
-                            padding: 10px;
-                            Text {
-                                text: "Saved .vibeguard.toml successfully.";
-                                color: is-dark ? #a7f3d0 : #065f46;
-                                font-size: 13px;
-                            }
-                        }
-                    }
-
+                    // 1. Appearance & App Preferences
                     Rectangle {
                         background: bg-card;
                         border-radius: 12px;
@@ -801,6 +871,121 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             padding: 20px;
                             spacing: 14px;
+
+                            Text {
+                                text: "Appearance & Preferences";
+                                color: text-primary;
+                                font-size: 16px;
+                                font-weight: 700;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 14px;
+                                Text {
+                                    text: "Theme Mode:";
+                                    color: text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
+                                ComboBox {
+                                    model: ["System (Windows)", "Light", "Dark", "AMOLED Black"];
+                                    current-index <=> root.theme-mode;
+                                    width: 190px;
+                                    selected => { root.set-theme(root.theme-mode); }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                Button {
+                                    text: "Clear Recent Folders";
+                                    clicked => { root.clear-recent(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Software Updates
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    Text {
+                                        text: "Software Updates (Current: v" + root.app-version + ")";
+                                        color: text-primary;
+                                        font-size: 16px;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        text: root.update-status;
+                                        color: root.update-available ? root.accent : text-secondary;
+                                        font-size: 13px;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                Button {
+                                    text: root.update-checking ? "Checking..." : "Check for Updates";
+                                    enabled: !root.update-checking;
+                                    clicked => { root.check-updates(); }
+                                }
+                                if root.update-available: Button {
+                                    text: "Update to " + root.update-latest-tag;
+                                    primary: true;
+                                    clicked => { root.install-update(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Project Configuration (.vibeguard.toml)
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 14px;
+
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: "Project Configuration (.vibeguard.toml)";
+                                    color: text-primary;
+                                    font-size: 16px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: root.selected-folder != ""
+                                        ? "Active project: " + root.selected-folder
+                                        : "Choose a project folder on the Home screen to load and edit .vibeguard.toml.";
+                                    color: text-secondary;
+                                    font-size: 12px;
+                                }
+                            }
+
+                            if root.cfg-saved-banner: Rectangle {
+                                background: is-dark ? #064e3b : #ecfdf5;
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: #10b981;
+                                HorizontalLayout {
+                                    padding: 10px;
+                                    Text {
+                                        text: "Saved .vibeguard.toml successfully.";
+                                        color: is-dark ? #a7f3d0 : #065f46;
+                                        font-size: 13px;
+                                    }
+                                }
+                            }
 
                             HorizontalLayout {
                                 spacing: 12px;
@@ -835,34 +1020,46 @@ export component AppWindow inherits Window {
                             VerticalLayout {
                                 spacing: 8px;
                                 Text {
-                                    text: "Disable Rules:";
+                                    text: "Enabled Rules (uncheck to disable in .vibeguard.toml):";
                                     color: text-primary;
                                     font-size: 13px;
                                     font-weight: 600;
                                 }
                                 HorizontalLayout {
                                     spacing: 16px;
-                                    CheckBox { text: "VG001"; checked <=> root.cfg-disable-vg001; }
-                                    CheckBox { text: "VG002"; checked <=> root.cfg-disable-vg002; }
-                                    CheckBox { text: "VG003"; checked <=> root.cfg-disable-vg003; }
-                                    CheckBox { text: "VG004"; checked <=> root.cfg-disable-vg004; }
+                                    CheckBox { text: "VG001: Client Secrets"; checked <=> root.cfg-enable-vg001; }
+                                    CheckBox { text: "VG002: Supabase RLS"; checked <=> root.cfg-enable-vg002; }
                                 }
                                 HorizontalLayout {
                                     spacing: 16px;
-                                    CheckBox { text: "VG005"; checked <=> root.cfg-disable-vg005; }
-                                    CheckBox { text: "VG006"; checked <=> root.cfg-disable-vg006; }
-                                    CheckBox { text: "VG007"; checked <=> root.cfg-disable-vg007; }
-                                    CheckBox { text: "VG008"; checked <=> root.cfg-disable-vg008; }
+                                    CheckBox { text: "VG003: API IDOR"; checked <=> root.cfg-enable-vg003; }
+                                    CheckBox { text: "VG004: Firebase Rules"; checked <=> root.cfg-enable-vg004; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    CheckBox { text: "VG005: Unignored .env"; checked <=> root.cfg-enable-vg005; }
+                                    CheckBox { text: "VG006: CORS Wildcard"; checked <=> root.cfg-enable-vg006; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    CheckBox { text: "VG007: Stripe Webhook"; checked <=> root.cfg-enable-vg007; }
+                                    CheckBox { text: "VG008: Hardcoded Secrets"; checked <=> root.cfg-enable-vg008; }
                                 }
                             }
 
                             HorizontalLayout {
                                 alignment: start;
+                                spacing: 10px;
                                 Button {
                                     text: "Save .vibeguard.toml";
+                                    enabled: root.selected-folder != "";
+                                    clicked => { root.save-settings(false); }
+                                }
+                                Button {
+                                    text: "Save & Rescan";
                                     primary: true;
                                     enabled: root.selected-folder != "";
-                                    clicked => { root.save-settings(); }
+                                    clicked => { root.save-settings(true); }
                                 }
                             }
                         }
@@ -870,52 +1067,189 @@ export component AppWindow inherits Window {
                 }
             }
 
-            // SCREEN 4: ABOUT
-            if root.current-screen == 4: Rectangle {
-                background: bg-card;
-                border-radius: 14px;
-                border-width: 1px;
-                border-color: border-col;
-                vertical-stretch: 1;
+            // SCREEN 4: ABOUT & LEGAL
+            if root.current-screen == 4: ScrollView {
                 VerticalLayout {
-                    padding: 28px;
-                    spacing: 12px;
-                    alignment: center;
+                    alignment: start;
+                    spacing: 16px;
 
-                    HorizontalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("../assets/logo.png");
-                            width: 64px;
-                            height: 64px;
+                    // Header Card
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        HorizontalLayout {
+                            padding: 24px;
+                            spacing: 18px;
+                            Image {
+                                source: @image-url("../assets/logo.png");
+                                width: 64px;
+                                height: 64px;
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 6px;
+                                Text {
+                                    text: "VibeGuard v" + root.app-version;
+                                    color: text-primary;
+                                    font-size: 22px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: "Fast, deterministic security guardrail and AI-fix generator for AI-generated web apps.";
+                                    color: text-secondary;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 10px;
+                                    padding-top: 6px;
+                                    Button {
+                                        text: root.update-checking ? "Checking..." : "Check for Updates";
+                                        enabled: !root.update-checking;
+                                        clicked => { root.check-updates(); }
+                                    }
+                                    if root.update-available: Button {
+                                        text: "Install " + root.update-latest-tag;
+                                        primary: true;
+                                        clicked => { root.install-update(); }
+                                    }
+                                    Button {
+                                        text: "Website";
+                                        clicked => { root.open-url("https://jojin1709.github.io/vibeguard/"); }
+                                    }
+                                    Button {
+                                        text: "GitHub";
+                                        clicked => { root.open-url("https://github.com/jojin1709/vibeguard"); }
+                                    }
+                                }
+                                if root.update-status != "": Text {
+                                    text: root.update-status;
+                                    color: root.update-available ? root.accent : text-secondary;
+                                    font-size: 12px;
+                                }
+                            }
                         }
                     }
-                    Text {
-                        text: "VibeGuard v" + root.app-version;
-                        color: text-primary;
-                        font-size: 22px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
+
+                    // Developer & Support Card
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 10px;
+                            Text {
+                                text: "Developer & Support";
+                                color: text-primary;
+                                font-size: 16px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: "Developed by JOJIN JOHN (Made in India). If VibeGuard helped secure your app or saved you time, connect or support development below:";
+                                color: text-secondary;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 10px;
+                                padding-top: 4px;
+                                Button {
+                                    text: "♥ Sponsor on GitHub";
+                                    primary: true;
+                                    clicked => { root.open-url("https://github.com/sponsors/jojin1709"); }
+                                }
+                                Button {
+                                    text: "☕ Buy Me a Coffee";
+                                    clicked => { root.open-url("https://buymeacoffee.com/jojin1709"); }
+                                }
+                                Button {
+                                    text: "LinkedIn";
+                                    clicked => { root.open-url("https://www.linkedin.com/in/jojin-john/"); }
+                                }
+                                Button {
+                                    text: "Email";
+                                    clicked => { root.open-url("mailto:jojinn1709@gmail.com"); }
+                                }
+                            }
+                        }
                     }
-                    Text {
-                        text: "Fast, deterministic security guardrail and AI-fix generator for AI-generated web apps.";
-                        color: text-secondary;
-                        font-size: 13px;
-                        horizontal-alignment: center;
+
+                    // Credits & Tech Stack Card
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 8px;
+                            Text {
+                                text: "Credits & Technology";
+                                color: text-primary;
+                                font-size: 16px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: "Built with Rust, Slint (native UI, zero WebView), Tree-sitter (TypeScript/JavaScript AST analysis), ignore + rayon (parallel file traversal), rfd (native dialogs), arboard (clipboard), and ureq (update checks).";
+                                color: text-secondary;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                        }
                     }
-                    Text {
-                        text: "Developed by JOJIN JOHN · All Rights Reserved";
-                        color: text-secondary;
-                        font-size: 12px;
-                        horizontal-alignment: center;
-                    }
-                    HorizontalLayout {
-                        alignment: center;
-                        padding-top: 8px;
-                        Button {
-                            text: "Open on GitHub";
-                            primary: true;
-                            clicked => { root.open-url("https://github.com/jojin1709/vibeguard"); }
+
+                    // License, Privacy & Terms Card
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 10px;
+                            Text {
+                                text: "License, Privacy & Terms";
+                                color: text-primary;
+                                font-size: 16px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: "• License: VibeGuard Proprietary Software License — Free to use, closed source (All Rights Reserved). Binary use only; unauthorized copying, redistribution, modification, or reverse engineering is prohibited.";
+                                color: text-secondary;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: "• Privacy: 100% local & offline scanning. Your source code, .env secrets, and scan findings never leave your computer. Network requests occur only when you click 'Check for Updates' (querying GitHub Releases).";
+                                color: text-secondary;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: "• Disclaimer: VibeGuard is a deterministic static guardrail and does not replace a full security audit or penetration test.";
+                                color: text-secondary;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 10px;
+                                padding-top: 4px;
+                                Button {
+                                    text: "View License";
+                                    clicked => { root.open-url("https://github.com/jojin1709/vibeguard/blob/main/LICENSE"); }
+                                }
+                                Button {
+                                    text: "Security Policy";
+                                    clicked => { root.open-url("https://github.com/jojin1709/vibeguard/blob/main/SECURITY.md"); }
+                                }
+                            }
                         }
                     }
                 }
