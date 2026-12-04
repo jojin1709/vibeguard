@@ -1,14 +1,23 @@
+<p align="center">
+  <img src="assets/logo.png" width="96" height="96" alt="VibeGuard Logo" />
+</p>
+
 <h1 align="center">VibeGuard</h1>
 
 <p align="center"><em>Ship AI-generated web apps without shipping wide-open secrets or broken auth.</em></p>
 
-<p align="center"><em>A fast, deterministic security guardrail and AI-fix generator built in pure Rust for Next.js, Supabase, Firebase, Express &amp; Stripe apps.</em></p>
+<p align="center"><em>A native Windows desktop app &amp; fast CLI security guardrail built in pure Rust &amp; Slint for Next.js, Supabase, Firebase, Express &amp; Stripe apps.</em></p>
+
+<p align="center">
+  <a href="https://github.com/jojin1709/vibeguard/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-Setup.exe-0a84ff?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+</p>
 
 <p align="center">
   <a href="https://github.com/jojin1709/vibeguard/releases/latest"><img src="https://img.shields.io/github/v/release/jojin1709/vibeguard?style=flat-square&color=5aa2ff" alt="Latest Release"></a>
   <a href="https://github.com/jojin1709/vibeguard/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jojin1709/vibeguard/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-30363d?style=flat-square" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-30363d?style=flat-square" alt="License: Proprietary"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Built%20with-Rust-orange?style=flat-square&logo=rust&logoColor=white" alt="Built with Rust"></a>
+  <a href="https://slint.dev"><img src="https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square" alt="Made with Slint"></a>
   <a href="https://sarifweb.azurewebsites.net/"><img src="https://img.shields.io/badge/SARIF-2.1.0-214fc4?style=flat-square" alt="SARIF 2.1.0"></a>
   <br>
   <a href="https://github.com/jojin1709/vibeguard"><img src="https://img.shields.io/github/stars/jojin1709/vibeguard?style=social" alt="GitHub stars"></a>
@@ -24,6 +33,20 @@
 </p>
 
 <p align="center">Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="mailto:jojinn1709@gmail.com">Email</a></p>
+
+---
+
+## Windows Desktop App (No Terminal Needed)
+
+1. **Download** **`VibeGuard-Setup-0.1.0.exe`** (or the latest installer) from **[GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest)**.
+2. **Double-click** the installer to install VibeGuard (includes the graphical app, optional CLI `PATH` setup, and optional *"Scan with VibeGuard"* folder right-click menu).
+3. **Open VibeGuard** from the Start Menu, choose your project folder, and click **Scan**.
+
+> **Windows SmartScreen Note:** Because VibeGuard is not code-signed yet, Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway** to proceed.
+
+### Screenshots
+
+> *Screenshots coming soon — Home, Results, Finding Detail & AI Prompt, and Settings (Light & Dark mode).*
 
 ---
 
@@ -64,35 +87,10 @@ Every finding includes a `confidence` rating (`High`, `Medium`, `Low`) to help y
 
 ## Installation
 
-### Prebuilt Release Binary
+Download the latest **`VibeGuard-Setup-<version>.exe`** (Windows installer) or prebuilt release binary for your platform from **[GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest)** (each release includes `.sha256` checksums).
 
-Download the latest archive for your platform from **[GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest)** (each release includes `.sha256` checksums):
-
-```bash
-# Linux (x86_64)
-curl -fsSL https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-linux-x86_64.tar.gz | tar -xz
-sudo mv vibeguard /usr/local/bin/
-
-# macOS (Apple Silicon)
-curl -fsSL https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-macos-arm64.tar.gz | tar -xz
-sudo mv vibeguard /usr/local/bin/
-
-# macOS (Intel)
-curl -fsSL https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-macos-x86_64.tar.gz | tar -xz
-sudo mv vibeguard /usr/local/bin/
-```
-
-```powershell
-# Windows (PowerShell)
-Invoke-WebRequest -Uri "https://github.com/jojin1709/vibeguard/releases/latest/download/vibeguard-windows-x86_64.zip" -OutFile "vibeguard.zip"
-Expand-Archive -Path "vibeguard.zip" -DestinationPath "$env:LOCALAPPDATA\vibeguard" -Force
-```
-
-### From Source via Cargo
-
-```bash
-cargo install --git https://github.com/jojin1709/vibeguard
-```
+- **Windows**: Download and run `VibeGuard-Setup-<version>.exe` from [GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest) (or extract `vibeguard-windows-x86_64.zip`).
+- **Linux / macOS**: Download the prebuilt CLI archive (`vibeguard-linux-x86_64.tar.gz`, `vibeguard-macos-arm64.tar.gz`, or `vibeguard-macos-x86_64.tar.gz`) from [GitHub Releases](https://github.com/jojin1709/vibeguard/releases/latest).
 
 ---
 
@@ -242,7 +240,7 @@ VibeGuard is a **fast, deterministic static guardrail**, not a replacement for a
 ## Connect
 
 <p align="center">
-  <strong>VibeGuard</strong> is free and open-source under the MIT License. Questions, rule ideas, or feedback? Connect below!
+  <strong>VibeGuard</strong> is free to use, closed source (All Rights Reserved). Questions, rule ideas, or feedback? Connect below!
 </p>
 
 <p align="center">
@@ -254,8 +252,8 @@ VibeGuard is a **fast, deterministic static guardrail**, not a replacement for a
 
 ## License
 
-VibeGuard is open-source software licensed under the **[MIT License](LICENSE)**.
-See [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md).
+VibeGuard is **free to use, closed source** proprietary software licensed under the **[VibeGuard Proprietary Software License](LICENSE)** (*All Rights Reserved — binary use only; unauthorized copying, redistribution, or modification is strictly prohibited*).
+See [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
   <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a></sub>

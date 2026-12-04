@@ -40,3 +40,61 @@ jobs:
 
       - name: Self-scan repository
         run: cargo run --locked -- scan .
+
+  windows-gui:
+    name: Windows GUI & Installer Smoke Test
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-gui
+
+      - name: Run Clippy (GUI feature)
+        run: cargo clippy --all-targets --features gui -- -D warnings
+
+      - name: Build GUI and CLI binaries
+        run: |
+          cargo build --release --locked --bin vibeguard
+          cargo build --release --locked --features gui --bin vibeguard-gui
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y
+
+      - name: Build installer and run silent install/uninstall smoke test
+        shell: pwsh
+        run: |
+          $cargoToml = Get-Content Cargo.toml -Raw
+          if ($cargoToml -match 'version\s*=\s*"([^"]+)"') {
+            $ver = $Matches[1]
+          } else {
+            throw "Could not parse version from Cargo.toml"
+          }
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$ver" "/DSourceDir=..\target\release" "installer\vibeguard.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $setup = "dist\VibeGuard-Setup-$ver.exe"
+          if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
+
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+
+          $installDir = "C:\Program Files\VibeGuard"
+          if (-not (Test-Path "$installDir\vibeguard-gui.exe")) { throw "Missing vibeguard-gui.exe in $installDir" }
+          if (-not (Test-Path "$installDir\vibeguard.exe")) { throw "Missing vibeguard.exe in $installDir" }
+
+          & "$installDir\vibeguard.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Start-Process -FilePath "$installDir\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          if (Test-Path "$installDir\vibeguard-gui.exe") { throw "Uninstall failed to remove vibeguard-gui.exe" }

@@ -1,6 +1,6 @@
 ---
 name: New Rule Request
-about: Suggest a high-signal security rule for AI-generated web apps
+about: Suggest a security rule for VibeGuard
 title: '[Rule Request] '
 labels: ['enhancement', 'rule-request']
 assignees: ''

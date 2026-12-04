@@ -1,11 +1,11 @@
 use crate::rules::Severity;
 use anyhow::{Context, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
 
 /// Optional project-level configuration loaded from `.vibeguard.toml`.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct VibeguardConfig {
     /// Relative path patterns to exclude from scanning (e.g. `"tests/**"`, `"legacy/*.ts"`).
@@ -17,6 +17,21 @@ pub struct VibeguardConfig {
 }
 
 impl VibeguardConfig {
+    /// Saves configuration to `.vibeguard.toml` in `root` (or its parent if `root` is a file).
+    pub fn save(&self, root: &Path) -> Result<()> {
+        let base_dir = if root.is_file() {
+            root.parent().unwrap_or(root)
+        } else {
+            root
+        };
+        let config_path = base_dir.join(".vibeguard.toml");
+        let serialized =
+            toml::to_string_pretty(self).context("Failed to serialize .vibeguard.toml")?;
+        fs::write(&config_path, serialized)
+            .with_context(|| format!("Failed to write config file: {}", config_path.display()))?;
+        Ok(())
+    }
+
     /// Loads `.vibeguard.toml` from `root` (or its parent if `root` is a file).
     /// Returns `Ok(Default::default())` if no `.vibeguard.toml` exists.
     /// Returns `Err` if `.vibeguard.toml` exists but cannot be read or parsed.

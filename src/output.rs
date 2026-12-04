@@ -266,3 +266,125 @@ pub fn format_sarif(findings: &[Finding], rules: &[Box<dyn Rule>]) -> Result<Str
 
     Ok(serde_json::to_string_pretty(&sarif)?)
 }
+
+/// Renders a standalone, self-contained HTML security report.
+pub fn format_html(
+    findings: &[Finding],
+    project_path: &str,
+    files_scanned: usize,
+    duration_ms: u128,
+) -> String {
+    let critical = findings
+        .iter()
+        .filter(|f| f.severity == Severity::Critical)
+        .count();
+    let high = findings
+        .iter()
+        .filter(|f| f.severity == Severity::High)
+        .count();
+    let medium = findings
+        .iter()
+        .filter(|f| f.severity == Severity::Medium)
+        .count();
+
+    let mut cards = String::new();
+    if findings.is_empty() {
+        cards.push_str(
+            r#"<div class="empty"><strong>No security issues found</strong><p>All scanned files passed VibeGuard checks.</p></div>"#,
+        );
+    } else {
+        for f in findings {
+            let sev_class = match f.severity {
+                Severity::Critical => "critical",
+                Severity::High => "high",
+                Severity::Medium => "medium",
+            };
+            cards.push_str(&format!(
+                r#"<div class="card">
+  <div class="card-head">
+    <span class="badge {sev_class}">{sev}</span>
+    <span class="rule">[{rule_id}]</span>
+    <strong>{title}</strong>
+    <span class="conf">Confidence: {conf}</span>
+  </div>
+  <div class="loc">{file}:{line}</div>
+  <pre class="code">{snippet}</pre>
+  <p class="why"><strong>Why it matters:</strong> {why}</p>
+  <div class="label">Suggested Fix</div>
+  <pre class="fix">{fix}</pre>
+  <div class="label">AI Prompt</div>
+  <pre class="prompt">{prompt}</pre>
+</div>"#,
+                sev_class = sev_class,
+                sev = f.severity,
+                rule_id = html_escape(&f.rule_id),
+                title = html_escape(&f.title),
+                conf = f.confidence,
+                file = html_escape(&f.file),
+                line = f.line,
+                snippet = html_escape(&f.snippet),
+                why = html_escape(&f.plain_english),
+                fix = html_escape(&f.fix_snippet),
+                prompt = html_escape(&f.ai_prompt),
+            ));
+        }
+    }
+
+    format!(
+        r#"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VibeGuard Security Report</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f7; color: #1d1d1f; margin: 0; padding: 32px; }}
+  .wrap {{ max-width: 960px; margin: 0 auto; }}
+  h1 {{ margin: 0 0 6px; font-size: 28px; }}
+  .meta {{ color: #6e6e73; margin-bottom: 24px; font-size: 14px; }}
+  .summary {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }}
+  .stat {{ background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }}
+  .stat .num {{ font-size: 28px; font-weight: 700; }}
+  .stat.c .num {{ color: #dc2626; }} .stat.h .num {{ color: #ea580c; }} .stat.m .num {{ color: #ca8a04; }}
+  .card {{ background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }}
+  .card-head {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }}
+  .badge {{ font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; color: #fff; }}
+  .badge.critical {{ background: #ef4444; }} .badge.high {{ background: #f97316; }} .badge.medium {{ background: #eab308; color: #1d1d1f; }}
+  .rule {{ font-family: monospace; font-weight: 600; color: #0a84ff; }}
+  .conf {{ margin-left: auto; font-size: 12px; color: #6e6e73; }}
+  .loc {{ font-family: monospace; font-size: 13px; color: #0a84ff; margin-bottom: 8px; }}
+  pre {{ background: #f5f5f7; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; margin: 6px 0 12px; }}
+  .label {{ font-size: 12px; font-weight: 600; color: #6e6e73; text-transform: uppercase; margin-top: 8px; }}
+  .empty {{ background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 28px; text-align: center; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>VibeGuard Security Report</h1>
+  <div class="meta">Project: <strong>{project}</strong> · Scanned {files} file(s) in {ms} ms · VibeGuard v{ver}</div>
+  <div class="summary">
+    <div class="stat c"><div>Critical</div><div class="num">{critical}</div></div>
+    <div class="stat h"><div>High</div><div class="num">{high}</div></div>
+    <div class="stat m"><div>Medium</div><div class="num">{medium}</div></div>
+  </div>
+  {cards}
+</div>
+</body>
+</html>"#,
+        project = html_escape(project_path),
+        files = files_scanned,
+        ms = duration_ms,
+        ver = env!("CARGO_PKG_VERSION"),
+        critical = critical,
+        high = high,
+        medium = medium,
+        cards = cards,
+    )
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}

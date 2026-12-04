@@ -1,21 +1,19 @@
-MIT License
+VibeGuard Proprietary Software License
 
-Copyright (c) 2026 JOJIN JOHN
+Copyright (c) 2026 JOJIN JOHN. All Rights Reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. GRANT OF LICENSE (BINARY USE ONLY)
+JOJIN JOHN ("Licensor") grants you a limited, non-exclusive, non-transferable, revocable license to download and execute the compiled binary executables of VibeGuard ("Software") solely for your personal or internal business security scanning purposes, free of charge.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. RESTRICTIONS
+Except as expressly permitted in writing by JOJIN JOHN, you may NOT:
+  a) Copy, reproduce, distribute, redistribute, sublicense, sell, rent, lease, or host the Software or its source code;
+  b) Modify, adapt, translate, reverse engineer, decompile, disassemble, or create derivative works based on the Software;
+  c) Remove or alter any copyright, trademark, or proprietary notices;
+  d) Use the Software to build a competing product or service.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. ENFORCEMENT & LEGAL REMEDIES
+Any unauthorized copying, redistribution, modification, reverse engineering, or use of this Software without express written permission from JOJIN JOHN is strictly prohibited and constitutes copyright infringement and breach of this License. Unauthorized use may result in civil lawsuits, statutory damages, injunctive relief, and DMCA takedown notices.
+
+4. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL JOJIN JOHN BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.

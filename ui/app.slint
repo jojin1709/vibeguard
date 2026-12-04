@@ -1,0 +1,925 @@
+import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, Spinner } from "std-widgets.slint";
+
+export struct FindingItem {
+    index: int,
+    rule_id: string,
+    title: string,
+    severity: string,
+    confidence: string,
+    file: string,
+    line: int,
+    snippet: string,
+    plain_english: string,
+    fix_snippet: string,
+    ai_prompt: string,
+}
+
+component SeverityBadge inherits Rectangle {
+    in property <string> severity;
+    height: 22px;
+    border-radius: 6px;
+    background: severity == "Critical" ? #ef4444 : severity == "High" ? #f97316 : #eab308;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        alignment: center;
+        Text {
+            text: root.severity;
+            color: root.severity == "Medium" ? #1d1d1f : #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component NavButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> is-dark;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 8px;
+    background: active ? #0a84ff : touch.has-hover ? (is-dark ? #3a3a3c : #e5e5ea) : transparent;
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text {
+            text: root.label;
+            color: root.active ? #ffffff : (root.is-dark ? #f5f5f7 : #1d1d1f);
+            font-size: 13px;
+            font-weight: root.active ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "VibeGuard";
+    icon: @image-url("../assets/logo.png");
+    min-width: 980px;
+    min-height: 660px;
+    preferred-width: 1140px;
+    preferred-height: 760px;
+
+    property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+    property <color> bg-primary: is-dark ? #1c1c1e : #f5f5f7;
+    property <color> bg-sidebar: is-dark ? #242426 : #ececef;
+    property <color> bg-card: is-dark ? #2c2c2e : #ffffff;
+    property <color> bg-subtle: is-dark ? #3a3a3c : #f0f1f4;
+    property <color> text-primary: is-dark ? #f5f5f7 : #1d1d1f;
+    property <color> text-secondary: is-dark ? #aeaeb2 : #6e6e73;
+    property <color> border-col: is-dark ? #3f3f46 : #e2e2e7;
+    property <color> accent: #0a84ff;
+
+    background: bg-primary;
+
+    // Navigation & state
+    in-out property <int> current-screen: 0; // 0: Home, 1: Scanning, 2: Results, 3: Settings, 4: About
+    in-out property <string> selected-folder: "";
+    in-out property <[string]> recent-folders: [];
+    in-out property <string> scanning-status: "Preparing scan...";
+    in-out property <int> files-scanned: 0;
+    in-out property <int> scan-duration-ms: 0;
+    in-out property <int> critical-count: 0;
+    in-out property <int> high-count: 0;
+    in-out property <int> medium-count: 0;
+    in-out property <int> total-count: 0;
+
+    in-out property <[FindingItem]> findings: [];
+    in-out property <int> selected-finding-idx: -1;
+    in-out property <FindingItem> selected-finding;
+
+    in-out property <int> filter-severity: 0; // 0: All, 1: Critical, 2: High+, 3: Medium
+    in-out property <string> filter-rule: "All";
+    in-out property <[string]> rule-options: ["All", "VG001", "VG002", "VG003", "VG004", "VG005", "VG006", "VG007", "VG008"];
+    in-out property <string> search-query: "";
+
+    in-out property <bool> copied-fix: false;
+    in-out property <bool> copied-prompt: false;
+    in-out property <string> error-message: "";
+
+    // Settings (.vibeguard.toml)
+    in-out property <int> cfg-min-severity: 0; // 0: Medium, 1: High, 2: Critical
+    in-out property <string> cfg-exclude: "";
+    in-out property <bool> cfg-disable-vg001: false;
+    in-out property <bool> cfg-disable-vg002: false;
+    in-out property <bool> cfg-disable-vg003: false;
+    in-out property <bool> cfg-disable-vg004: false;
+    in-out property <bool> cfg-disable-vg005: false;
+    in-out property <bool> cfg-disable-vg006: false;
+    in-out property <bool> cfg-disable-vg007: false;
+    in-out property <bool> cfg-disable-vg008: false;
+    in-out property <bool> cfg-saved-banner: false;
+
+    in-out property <string> app-version: "0.1.0";
+
+    callback choose-folder();
+    callback start-scan(string);
+    callback select-recent(string);
+    callback apply-filters(int, string, string);
+    callback select-finding(int);
+    callback copy-fix(string);
+    callback copy-prompt(string);
+    callback open-file-location(string, int);
+    callback export-report(string);
+    callback save-settings();
+    callback open-url(string);
+    callback dismiss-error();
+
+    HorizontalLayout {
+        // Left Sidebar
+        Rectangle {
+            width: 210px;
+            background: bg-sidebar;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    padding-bottom: 12px;
+                    Image {
+                        source: @image-url("../assets/logo.png");
+                        width: 28px;
+                        height: 28px;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: "VibeGuard";
+                            color: text-primary;
+                            font-size: 16px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "v" + root.app-version;
+                            color: text-secondary;
+                            font-size: 11px;
+                        }
+                    }
+                }
+
+                NavButton {
+                    label: "Home";
+                    active: root.current-screen == 0;
+                    is-dark: root.is-dark;
+                    clicked => { root.current-screen = 0; }
+                }
+                NavButton {
+                    label: "Results" + (root.total-count > 0 ? " (" + root.total-count + ")" : "");
+                    active: root.current-screen == 2;
+                    is-dark: root.is-dark;
+                    clicked => { root.current-screen = 2; }
+                }
+                NavButton {
+                    label: "Settings";
+                    active: root.current-screen == 3;
+                    is-dark: root.is-dark;
+                    clicked => { root.current-screen = 3; }
+                }
+                NavButton {
+                    label: "About";
+                    active: root.current-screen == 4;
+                    is-dark: root.is-dark;
+                    clicked => { root.current-screen = 4; }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+
+                if root.selected-folder != "": VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: "Active Project";
+                        color: text-secondary;
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: root.selected-folder;
+                        color: text-primary;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Main Content Area
+        VerticalLayout {
+            horizontal-stretch: 1;
+            padding: 24px;
+            spacing: 16px;
+
+            // Friendly Error Banner
+            if root.error-message != "": Rectangle {
+                background: #fee2e2;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: #ef4444;
+                HorizontalLayout {
+                    padding: 12px;
+                    spacing: 12px;
+                    Text {
+                        text: root.error-message;
+                        color: #991b1b;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                    Button {
+                        text: "Dismiss";
+                        clicked => { root.dismiss-error(); }
+                    }
+                }
+            }
+
+            // SCREEN 0: HOME
+            if root.current-screen == 0: VerticalLayout {
+                spacing: 20px;
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: "Scan a Project";
+                        color: text-primary;
+                        font-size: 24px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Catch leaked secrets, missing RLS, IDORs, and insecure configs before you ship.";
+                        color: text-secondary;
+                        font-size: 14px;
+                    }
+                }
+
+                // Drop / Choose Card
+                Rectangle {
+                    background: bg-card;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: border-col;
+                    VerticalLayout {
+                        padding: 28px;
+                        spacing: 16px;
+                        alignment: center;
+
+                        Text {
+                            text: "Choose or paste your project folder";
+                            color: text-primary;
+                            font-size: 16px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "You can also right-click any folder in Windows Explorer and choose \"Scan with VibeGuard\".";
+                            color: text-secondary;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            LineEdit {
+                                text <=> root.selected-folder;
+                                placeholder-text: "C:\\path\\to\\your-project";
+                                horizontal-stretch: 1;
+                            }
+                            Button {
+                                text: "Choose Project Folder";
+                                clicked => { root.choose-folder(); }
+                            }
+                            Button {
+                                text: "Scan";
+                                primary: true;
+                                enabled: root.selected-folder != "";
+                                clicked => { root.start-scan(root.selected-folder); }
+                            }
+                        }
+                    }
+                }
+
+                // Recent Folders
+                if root.recent-folders.length > 0: Rectangle {
+                    background: bg-card;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: border-col;
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 10px;
+                        Text {
+                            text: "Recent Folders";
+                            color: text-primary;
+                            font-size: 15px;
+                            font-weight: 600;
+                        }
+                        ScrollView {
+                            VerticalLayout {
+                                spacing: 6px;
+                                for folder in root.recent-folders: Rectangle {
+                                    height: 38px;
+                                    border-radius: 8px;
+                                    background: rf-touch.has-hover ? bg-subtle : transparent;
+                                    rf-touch := TouchArea {
+                                        clicked => { root.select-recent(folder); }
+                                    }
+                                    HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        Text {
+                                            text: folder;
+                                            color: root.accent;
+                                            font-size: 13px;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        Text {
+                                            text: "Scan →";
+                                            color: text-secondary;
+                                            font-size: 12px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 1: SCANNING
+            if root.current-screen == 1: Rectangle {
+                background: bg-card;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: border-col;
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 16px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Spinner {
+                            indeterminate: true;
+                            width: 40px;
+                            height: 40px;
+                        }
+                    }
+                    Text {
+                        text: "Scanning Project...";
+                        color: text-primary;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: root.scanning-status;
+                        color: text-secondary;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            // SCREEN 2: RESULTS + DETAIL PANEL
+            if root.current-screen == 2: VerticalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+
+                // Header + Export Buttons
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        Text {
+                            text: "Scan Results";
+                            color: text-primary;
+                            font-size: 22px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "Scanned " + root.files-scanned + " file(s) in " + root.scan-duration-ms + " ms";
+                            color: text-secondary;
+                            font-size: 12px;
+                        }
+                    }
+                    Button {
+                        text: "Rescan";
+                        clicked => { root.start-scan(root.selected-folder); }
+                    }
+                    Button {
+                        text: "Export JSON";
+                        clicked => { root.export-report("json"); }
+                    }
+                    Button {
+                        text: "Export SARIF";
+                        clicked => { root.export-report("sarif"); }
+                    }
+                    Button {
+                        text: "Export HTML";
+                        primary: true;
+                        clicked => { root.export-report("html"); }
+                    }
+                }
+
+                // Summary Cards
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        horizontal-stretch: 1;
+                        height: 76px;
+                        VerticalLayout {
+                            padding: 14px;
+                            Text { text: "Critical"; color: text-secondary; font-size: 12px; font-weight: 600; }
+                            Text { text: root.critical-count; color: #ef4444; font-size: 24px; font-weight: 700; }
+                        }
+                    }
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        horizontal-stretch: 1;
+                        height: 76px;
+                        VerticalLayout {
+                            padding: 14px;
+                            Text { text: "High"; color: text-secondary; font-size: 12px; font-weight: 600; }
+                            Text { text: root.high-count; color: #f97316; font-size: 24px; font-weight: 700; }
+                        }
+                    }
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        horizontal-stretch: 1;
+                        height: 76px;
+                        VerticalLayout {
+                            padding: 14px;
+                            Text { text: "Medium"; color: text-secondary; font-size: 12px; font-weight: 600; }
+                            Text { text: root.medium-count; color: #eab308; font-size: 24px; font-weight: 700; }
+                        }
+                    }
+                }
+
+                // Filter Bar
+                HorizontalLayout {
+                    spacing: 10px;
+                    LineEdit {
+                        text <=> root.search-query;
+                        placeholder-text: "Search file, rule, or title...";
+                        horizontal-stretch: 1;
+                        edited(val) => {
+                            root.apply-filters(root.filter-severity, root.filter-rule, val);
+                        }
+                    }
+                    ComboBox {
+                        model: ["All Severities", "Critical Only", "High & Critical", "Medium & Above"];
+                        current-index <=> root.filter-severity;
+                        width: 160px;
+                        selected => {
+                            root.apply-filters(root.filter-severity, root.filter-rule, root.search-query);
+                        }
+                    }
+                    ComboBox {
+                        model: root.rule-options;
+                        current-value <=> root.filter-rule;
+                        width: 120px;
+                        selected(val) => {
+                            root.apply-filters(root.filter-severity, val, root.search-query);
+                        }
+                    }
+                }
+
+                // Green "No issues found" state OR Findings Split View
+                if root.total-count == 0: Rectangle {
+                    background: is-dark ? #064e3b : #ecfdf5;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: #10b981;
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Text {
+                            text: "No issues found";
+                            color: is-dark ? #a7f3d0 : #065f46;
+                            font-size: 20px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "All scanned files passed VibeGuard security checks.";
+                            color: is-dark ? #6ee7b7 : #047857;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+
+                if root.total-count > 0: HorizontalLayout {
+                    spacing: 14px;
+                    vertical-stretch: 1;
+
+                    // Findings List
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        width: 400px;
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 6px;
+                                for item in root.findings: Rectangle {
+                                    border-radius: 8px;
+                                    background: item.index == root.selected-finding-idx
+                                        ? (is-dark ? #1e3a5f : #e8f2ff)
+                                        : (row-touch.has-hover ? bg-subtle : transparent);
+                                    border-width: item.index == root.selected-finding-idx ? 1px : 0px;
+                                    border-color: root.accent;
+
+                                    row-touch := TouchArea {
+                                        clicked => { root.select-finding(item.index); }
+                                    }
+
+                                    VerticalLayout {
+                                        padding: 10px;
+                                        spacing: 4px;
+                                        HorizontalLayout {
+                                            spacing: 6px;
+                                            SeverityBadge { severity: item.severity; }
+                                            Text {
+                                                text: item.rule_id;
+                                                color: root.accent;
+                                                font-size: 12px;
+                                                font-weight: 700;
+                                                vertical-alignment: center;
+                                            }
+                                            Rectangle { horizontal-stretch: 1; }
+                                            Text {
+                                                text: item.confidence;
+                                                color: text-secondary;
+                                                font-size: 11px;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                        Text {
+                                            text: item.title;
+                                            color: text-primary;
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                            wrap: word-wrap;
+                                        }
+                                        Text {
+                                            text: item.file + ":" + item.line;
+                                            color: text-secondary;
+                                            font-size: 11px;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Finding Detail Panel
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        horizontal-stretch: 1;
+
+                        if root.selected-finding-idx < 0: VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: "Select a finding on the left to view details and fixes.";
+                                color: text-secondary;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                            }
+                        }
+
+                        if root.selected-finding-idx >= 0: ScrollView {
+                            VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    SeverityBadge { severity: root.selected-finding.severity; }
+                                    Text {
+                                        text: "[" + root.selected-finding.rule_id + "] Confidence: " + root.selected-finding.confidence;
+                                        color: text-secondary;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Text {
+                                    text: root.selected-finding.title;
+                                    color: text-primary;
+                                    font-size: 18px;
+                                    font-weight: 700;
+                                    wrap: word-wrap;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        text: root.selected-finding.file + ":" + root.selected-finding.line;
+                                        color: root.accent;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                    }
+                                    Button {
+                                        text: "Open file location";
+                                        clicked => {
+                                            root.open-file-location(root.selected-finding.file, root.selected-finding.line);
+                                        }
+                                    }
+                                }
+
+                                // Code Snippet
+                                Rectangle {
+                                    background: bg-subtle;
+                                    border-radius: 8px;
+                                    VerticalLayout {
+                                        padding: 12px;
+                                        Text {
+                                            text: root.selected-finding.snippet;
+                                            color: text-primary;
+                                            font-size: 12px;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+
+                                // Plain English
+                                VerticalLayout {
+                                    spacing: 4px;
+                                    Text {
+                                        text: "Why it matters";
+                                        color: text-secondary;
+                                        font-size: 12px;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        text: root.selected-finding.plain_english;
+                                        color: text-primary;
+                                        font-size: 13px;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                // Fix Snippet
+                                VerticalLayout {
+                                    spacing: 6px;
+                                    HorizontalLayout {
+                                        Text {
+                                            text: "Suggested Fix";
+                                            color: text-secondary;
+                                            font-size: 12px;
+                                            font-weight: 700;
+                                            horizontal-stretch: 1;
+                                            vertical-alignment: center;
+                                        }
+                                        Button {
+                                            text: root.copied-fix ? "Copied!" : "Copy fix";
+                                            clicked => { root.copy-fix(root.selected-finding.fix_snippet); }
+                                        }
+                                    }
+                                    Rectangle {
+                                        background: bg-subtle;
+                                        border-radius: 8px;
+                                        VerticalLayout {
+                                            padding: 12px;
+                                            Text {
+                                                text: root.selected-finding.fix_snippet;
+                                                color: text-primary;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // AI Prompt
+                                VerticalLayout {
+                                    spacing: 6px;
+                                    HorizontalLayout {
+                                        Text {
+                                            text: "AI Fix Prompt";
+                                            color: text-secondary;
+                                            font-size: 12px;
+                                            font-weight: 700;
+                                            horizontal-stretch: 1;
+                                            vertical-alignment: center;
+                                        }
+                                        Button {
+                                            text: root.copied-prompt ? "Copied!" : "Copy AI prompt";
+                                            primary: true;
+                                            clicked => { root.copy-prompt(root.selected-finding.ai_prompt); }
+                                        }
+                                    }
+                                    Rectangle {
+                                        background: bg-subtle;
+                                        border-radius: 8px;
+                                        VerticalLayout {
+                                            padding: 12px;
+                                            Text {
+                                                text: root.selected-finding.ai_prompt;
+                                                color: text-primary;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 3: SETTINGS
+            if root.current-screen == 3: ScrollView {
+                VerticalLayout {
+                    spacing: 16px;
+                    Text {
+                        text: "Project Settings (.vibeguard.toml)";
+                        color: text-primary;
+                        font-size: 22px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: root.selected-folder != ""
+                            ? "Editing configuration for: " + root.selected-folder
+                            : "Choose a project folder on the Home screen to load and save .vibeguard.toml.";
+                        color: text-secondary;
+                        font-size: 13px;
+                    }
+
+                    if root.cfg-saved-banner: Rectangle {
+                        background: is-dark ? #064e3b : #ecfdf5;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: #10b981;
+                        HorizontalLayout {
+                            padding: 10px;
+                            Text {
+                                text: "Saved .vibeguard.toml successfully.";
+                                color: is-dark ? #a7f3d0 : #065f46;
+                                font-size: 13px;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        background: bg-card;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: border-col;
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 14px;
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text {
+                                    text: "Minimum Severity:";
+                                    color: text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
+                                ComboBox {
+                                    model: ["Medium", "High", "Critical"];
+                                    current-index <=> root.cfg-min-severity;
+                                    width: 160px;
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 6px;
+                                Text {
+                                    text: "Excluded Paths (comma-separated globs, e.g. tests/fixtures/**, dist/**):";
+                                    color: text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                }
+                                LineEdit {
+                                    text <=> root.cfg-exclude;
+                                    placeholder-text: "tests/fixtures/**, legacy/**";
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 8px;
+                                Text {
+                                    text: "Disable Rules:";
+                                    color: text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    CheckBox { text: "VG001"; checked <=> root.cfg-disable-vg001; }
+                                    CheckBox { text: "VG002"; checked <=> root.cfg-disable-vg002; }
+                                    CheckBox { text: "VG003"; checked <=> root.cfg-disable-vg003; }
+                                    CheckBox { text: "VG004"; checked <=> root.cfg-disable-vg004; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    CheckBox { text: "VG005"; checked <=> root.cfg-disable-vg005; }
+                                    CheckBox { text: "VG006"; checked <=> root.cfg-disable-vg006; }
+                                    CheckBox { text: "VG007"; checked <=> root.cfg-disable-vg007; }
+                                    CheckBox { text: "VG008"; checked <=> root.cfg-disable-vg008; }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: start;
+                                Button {
+                                    text: "Save .vibeguard.toml";
+                                    primary: true;
+                                    enabled: root.selected-folder != "";
+                                    clicked => { root.save-settings(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 4: ABOUT
+            if root.current-screen == 4: Rectangle {
+                background: bg-card;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: border-col;
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 12px;
+                    alignment: center;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../assets/logo.png");
+                            width: 64px;
+                            height: 64px;
+                        }
+                    }
+                    Text {
+                        text: "VibeGuard v" + root.app-version;
+                        color: text-primary;
+                        font-size: 22px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Fast, deterministic security guardrail and AI-fix generator for AI-generated web apps.";
+                        color: text-secondary;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Developed by JOJIN JOHN · All Rights Reserved";
+                        color: text-secondary;
+                        font-size: 12px;
+                        horizontal-alignment: center;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        padding-top: 8px;
+                        Button {
+                            text: "Open on GitHub";
+                            primary: true;
+                            clicked => { root.open-url("https://github.com/jojin1709/vibeguard"); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
