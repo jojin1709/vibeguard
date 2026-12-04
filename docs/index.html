@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeGuard — Security Guardrail for AI-Generated Web Apps</title>
+  <meta name="description" content="Fast, deterministic security guardrail and AI-fix generator built in Rust &amp; Slint for Next.js, Supabase, Firebase, Express &amp; Stripe apps." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top SmartScreen Notice Bar -->
+  <div class="notice-bar">
+    <div class="container notice-inner">
+      <span class="mono-label notice-tag">WINDOWS NOTE</span>
+      <p>VibeGuard for Windows is not code-signed yet. If SmartScreen appears on first launch, click <strong>More info → Run anyway</strong>.</p>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand">
+        <svg class="brand-logo" width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="4" y="4" width="56" height="56" rx="14" fill="#9E1B32" />
+          <path d="M32 15L47 20V31C47 41.5 39.8 48.2 32 51C24.2 48.2 17 41.5 17 31V20L32 15Z" stroke="#FAF8F5" stroke-width="3.5" stroke-linejoin="round" />
+          <path d="M25.5 32.5L30 37L39.5 27.5" stroke="#F2C94C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">VibeGuard</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#why">Why</a>
+        <a href="#rules">Rules</a>
+        <a href="#cli">CLI &amp; Config</a>
+        <a href="#install">Install</a>
+      </nav>
+
+      <div class="header-actions">
+        <span class="pill-badge mono-label">SARIF 2.1.0</span>
+        <a class="gh-link" href="https://github.com/jojin1709/vibeguard" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow-pill mono-label">RUST + SLINT · STATIC GUARDRAIL</span>
+          <h1>Ship AI-coded apps without <span class="highlight">open secrets.</span></h1>
+          <p class="hero-desc">
+            VibeGuard scans Next.js, Supabase, Firebase, Express, and Stripe projects in milliseconds—catching exposed keys, missing RLS, IDORs, and unverified webhooks with plain-English fixes and ready-to-paste AI prompts.
+          </p>
+          <div class="hero-ctas">
+            <a id="hero-win-download" class="btn btn-primary" href="https://github.com/jojin1709/vibeguard/releases/latest">
+              Download for Windows
+            </a>
+            <a class="btn btn-secondary" href="#rules">
+              Explore 8 Rules
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-card-wrap">
+          <div id="hero-version-badge" class="floating-version mono-label">V0.1.0 LATEST</div>
+          <div class="hero-card">
+            <div class="card-header-row">
+              <span class="mono-label muted">DETERMINISTIC ENGINE</span>
+              <span class="status-dot">READY</span>
+            </div>
+            <div class="hero-stat-main">
+              <span class="stat-big">21 ms</span>
+              <span class="stat-sub">avg. fixture scan speed</span>
+            </div>
+            <div class="hero-card-divider"></div>
+            <ul class="hero-card-list">
+              <li>
+                <span class="mono-label">RULES</span>
+                <strong>8 High-Signal Checks (VG001–VG008)</strong>
+              </li>
+              <li>
+                <span class="mono-label">OUTPUTS</span>
+                <strong>Terminal · JSON · SARIF 2.1.0 · HTML</strong>
+              </li>
+              <li>
+                <span class="mono-label">DESKTOP</span>
+                <strong>Native Slint GUI (Zero WebView)</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Column Swiss Hairline Metrics Strip -->
+    <section class="metrics-strip">
+      <div class="container metrics-grid">
+        <div class="metric-cell">
+          <div class="metric-val">&lt; 25 ms</div>
+          <div class="metric-label mono-label underline-crimson">SCAN LATENCY</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">8 Rules</div>
+          <div class="metric-label mono-label underline-mustard">HIGH-SIGNAL COVERAGE</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">3 Levels</div>
+          <div class="metric-label mono-label underline-sage">CRITICAL · HIGH · MEDIUM</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">Zero</div>
+          <div class="metric-label mono-label underline-charcoal">RUNTIME DEPENDENCIES</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sage Green Banner -->
+    <section class="sage-banner">
+      <div class="container">
+        <h2>Security checks in <span class="highlight">plain English.</span></h2>
+      </div>
+    </section>
+
+    <!-- Why VibeGuard -->
+    <section id="why" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="mono-label muted">01 / PURPOSE</span>
+          <h2>Built for modern AI-assisted stacks</h2>
+        </div>
+        <div class="why-grid">
+          <article class="swiss-card">
+            <span class="mono-label card-num">01</span>
+            <h3>Real Exploit Context</h3>
+            <p>No cryptic CVE codes. Every finding explains in 1–2 sentences what an attacker can actually do if it ships.</p>
+          </article>
+          <article class="swiss-card">
+            <span class="mono-label card-num">02</span>
+            <h3>Copy-Paste AI Prompts</h3>
+            <p>Each issue includes a concrete code/SQL fix and a tailored prompt ready to paste into Cursor, Claude Code, or Antigravity.</p>
+          </article>
+          <article class="swiss-card">
+            <span class="mono-label card-num">03</span>
+            <h3>GUI + CI/CD Native</h3>
+            <p>Use the native Slint desktop app on Windows or run the lean CLI in GitHub Actions with SARIF 2.1.0 Code Scanning.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Rules Table -->
+    <section id="rules" class="section section-bordered">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <span class="mono-label muted">02 / RULEBOOK</span>
+            <h2>High-Signal Security Rules</h2>
+          </div>
+          <div class="filter-group" role="group" aria-label="Filter rules by severity">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="critical">Critical</button>
+            <button type="button" class="filter-btn" data-filter="high">High</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th class="mono-label">ID</th>
+                <th class="mono-label">SEVERITY</th>
+                <th class="mono-label">WHAT IT CATCHES</th>
+                <th class="mono-label">DOCS</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody">
+              <tr data-severity="critical">
+                <td class="mono-cell">VG001</td>
+                <td><span class="sev-pill sev-critical">Critical</span></td>
+                <td><code>NEXT_PUBLIC_</code>, <code>VITE_</code>, or <code>REACT_APP_</code> exposing <code>SERVICE_ROLE</code>, <code>SECRET</code>, <code>PRIVATE</code>, <code>ADMIN</code>, <code>DATABASE_URL</code>, or <code>STRIPE_SK</code>.</td>
+                <td><a href="rules/VG001.md">VG001.md ↗</a></td>
+              </tr>
+              <tr data-severity="high">
+                <td class="mono-cell">VG002</td>
+                <td><span class="sev-pill sev-high">High</span></td>
+                <td>SQL <code>CREATE TABLE</code> migrations missing <code>ENABLE ROW LEVEL SECURITY</code>.</td>
+                <td><a href="rules/VG002.md">VG002.md ↗</a></td>
+              </tr>
+              <tr data-severity="high">
+                <td class="mono-cell">VG003</td>
+                <td><span class="sev-pill sev-high">High / Med</span></td>
+                <td>Tree-sitter AST check for Next.js &amp; Express API handlers reading <code>params</code>/<code>id</code> without auth checks (IDOR).</td>
+                <td><a href="rules/VG003.md">VG003.md ↗</a></td>
+              </tr>
+              <tr data-severity="critical">
+                <td class="mono-cell">VG004</td>
+                <td><span class="sev-pill sev-critical">Critical</span></td>
+                <td>Wide-open <code>firestore.rules</code> (<code>allow read, write: if true</code>) or <code>database.rules.json</code> (<code>".read": true</code>).</td>
+                <td><a href="rules/VG004.md">VG004.md ↗</a></td>
+              </tr>
+              <tr data-severity="critical">
+                <td class="mono-cell">VG005</td>
+                <td><span class="sev-pill sev-critical">Critical</span></td>
+                <td>Unignored <code>.env</code>, <code>.env.local</code>, or <code>.env.production</code> files or missing <code>.gitignore</code> entries.</td>
+                <td><a href="rules/VG005.md">VG005.md ↗</a></td>
+              </tr>
+              <tr data-severity="high">
+                <td class="mono-cell">VG006</td>
+                <td><span class="sev-pill sev-high">High</span></td>
+                <td>Wildcard CORS <code>origin: '*'</code> combined with <code>credentials: true</code>.</td>
+                <td><a href="rules/VG006.md">VG006.md ↗</a></td>
+              </tr>
+              <tr data-severity="critical">
+                <td class="mono-cell">VG007</td>
+                <td><span class="sev-pill sev-critical">Critical</span></td>
+                <td>Stripe webhook handlers missing <code>stripe.webhooks.constructEvent</code> signature verification.</td>
+                <td><a href="rules/VG007.md">VG007.md ↗</a></td>
+              </tr>
+              <tr data-severity="critical">
+                <td class="mono-cell">VG008</td>
+                <td><span class="sev-pill sev-critical">Critical / High</span></td>
+                <td>Hardcoded <code>JWT_SECRET</code>, <code>NEXTAUTH_SECRET</code>, default admin passwords, or live API keys (<code>sk_live_</code>, <code>ghp_</code>, JWTs).</td>
+                <td><a href="rules/VG008.md">VG008.md ↗</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLI & Config + Terminal Preview -->
+    <section id="cli" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <span class="mono-label muted">03 / WORKFLOW</span>
+          <h2>CLI Usage &amp; Configuration</h2>
+        </div>
+
+        <div class="cli-grid">
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="mono-label">CLI COMMANDS</span>
+              <button type="button" class="copy-btn" data-copy-target="cli-snippet">Copy</button>
+            </div>
+            <pre id="cli-snippet"><code># Scan current project
+vibeguard
+
+# Filter by severity and export SARIF 2.1.0
+vibeguard scan ./my-app --min-severity high --format sarif &gt; vibeguard.sarif
+
+# Export JSON for AI coding agents
+vibeguard scan ./my-app --format json</code></pre>
+          </div>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="mono-label">.VIBEGUARD.TOML</span>
+              <button type="button" class="copy-btn" data-copy-target="toml-snippet">Copy</button>
+            </div>
+            <pre id="toml-snippet"><code># Optional project configuration
+exclude = ["tests/fixtures/**", "scripts/seed.ts"]
+disable_rules = ["VG003"]
+min_severity = "high"</code></pre>
+          </div>
+        </div>
+
+        <!-- Dark Terminal Preview Card -->
+        <div class="terminal-card">
+          <div class="terminal-bar">
+            <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="mono-label term-title">vibeguard scan ./my-app</span>
+          </div>
+          <pre class="terminal-body"><code><span class="t-cyan">vibeguard v0.1.0</span>
+<span class="t-dim">Scanned 7 file(s) in 21 ms</span>
+
+<span class="t-crit"> CRITICAL </span> <strong>[VG001]</strong> Client-exposed secret variable `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` <span class="t-dim">(Confidence: High)</span>
+  <span class="t-dim">Location:</span> <span class="t-cyan">.env:2</span>
+  <span class="t-dim">Why it matters:</span> Variables prefixed with `NEXT_PUBLIC_` are bundled into client-side JavaScript.
+  <span class="t-green">Fix:</span> Rename to `SUPABASE_SERVICE_ROLE_KEY` and read only in server-side routes.
+  <span class="t-magenta">AI Prompt:</span> Rename `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` to `SUPABASE_SERVICE_ROLE_KEY` and move usage server-side.
+
+<span class="t-crit">✖</span> <strong>10 finding(s):</strong> 6 critical, 4 high, 0 medium</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Install Section -->
+    <section id="install" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <span class="mono-label muted">04 / DOWNLOAD</span>
+          <h2>Install VibeGuard</h2>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card install-card-featured">
+            <span class="mono-label card-num">WINDOWS DESKTOP APP</span>
+            <h3>Slint Native GUI + CLI</h3>
+            <p>Includes <code>vibeguard-gui.exe</code> (no terminal required), <code>vibeguard.exe</code> CLI, optional PATH setup, and Explorer right-click menu integration.</p>
+            <ol class="install-steps">
+              <li>Download <strong>VibeGuard-Setup.exe</strong> from GitHub Releases.</li>
+              <li>Double-click to install (click <em>More info → Run anyway</em> if SmartScreen prompts).</li>
+              <li>Open <strong>VibeGuard</strong> from the Start Menu and pick any project folder.</li>
+            </ol>
+            <div class="install-actions">
+              <a id="install-win-exe" class="btn btn-primary" href="https://github.com/jojin1709/vibeguard/releases/latest">
+                Download Windows Installer (.exe)
+              </a>
+              <a id="dl-win-zip" class="btn btn-secondary" href="https://github.com/jojin1709/vibeguard/releases/latest">
+                Portable Zip (.zip)
+              </a>
+            </div>
+          </div>
+
+          <div class="install-card">
+            <span class="mono-label card-num">CROSS-PLATFORM CLI</span>
+            <h3>Linux &amp; macOS Archives</h3>
+            <p>Free to use, closed-source prebuilt binaries with SHA-256 checksums for CI/CD pipelines and local terminals.</p>
+            <ul class="archive-list">
+              <li>
+                <span>Linux (x86_64)</span>
+                <a id="dl-linux-x64" href="https://github.com/jojin1709/vibeguard/releases/latest">vibeguard-linux-x86_64.tar.gz ↗</a>
+              </li>
+              <li>
+                <span>macOS (Apple Silicon)</span>
+                <a id="dl-macos-arm64" href="https://github.com/jojin1709/vibeguard/releases/latest">vibeguard-macos-arm64.tar.gz ↗</a>
+              </li>
+              <li>
+                <span>macOS (Intel)</span>
+                <a id="dl-macos-x64" href="https://github.com/jojin1709/vibeguard/releases/latest">vibeguard-macos-x86_64.tar.gz ↗</a>
+              </li>
+            </ul>
+            <p class="install-note">All releases are published with <code>.sha256</code> verification files on <a href="https://github.com/jojin1709/vibeguard/releases/latest">GitHub Releases</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>VibeGuard</strong> · Free to use, closed source · All Rights Reserved
+      </div>
+      <div class="footer-links">
+        <span>Made in India 🇮🇳 by <a href="https://github.com/jojin1709">JOJIN JOHN</a></span>
+        <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="mailto:jojinn1709@gmail.com">Email</a>
+        <a href="https://github.com/jojin1709/vibeguard/blob/main/LICENSE">License</a>
+        <a href="https://github.com/jojin1709/vibeguard/blob/main/SECURITY.md">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
